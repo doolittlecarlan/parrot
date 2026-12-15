@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parrot Studio - free AI voices in your browser</title>
+<meta name="description" content="Clone a voice and make it say anything - with emotions and sounds. Runs entirely in your browser, free and private.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d9467'/%3E%3Cpath d='M9 21c0-6 4-11 10-11 2.6 0 4.6 1 6 2.4-1.8-.3-3.4.2-4.4 1.3 1.9.4 3.4 1.6 4.2 3.3-3-.9-6.2-.2-8.3 2.2L14 21.5 9 21z' fill='%23fff'/%3E%3C/svg%3E">
+<style>:root {
+  --bg: #f5f4f0;
+  --panel: #ffffff;
+  --panel-2: #faf9f6;
+  --ink: #17181b;
+  --ink-2: #3b3e44;
+  --muted: #73767d;
+  --line: #e6e3dc;
+  --line-2: #efede8;
+  --accent: #0d9467;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f3eb;
+  --accent-strong: #0a7a55;
+  --emo: #7048e8;
+  --emo-soft: #ece6ff;
+  --snd: #c26a00;
+  --snd-soft: #fdf0dc;
+  --pause: #6b7280;
+  --pause-soft: #eceef1;
+  --danger: #c2341b;
+  --danger-soft: #fde8e3;
+  --warn-soft: #fff4d6;
+  --radius: 14px;
+  --radius-s: 10px;
+  --shadow: 0 1px 2px rgba(20, 20, 15, .04), 0 6px 24px rgba(20, 20, 15, .05);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111213; --panel: #1a1b1d; --panel-2: #202124; --ink: #ececea; --ink-2: #c9c9c6; --muted: #92948f;
+    --line: #2c2e31; --line-2: #25272a; --accent: #23c487; --accent-ink: #06140e; --accent-soft: #15362a; --accent-strong: #3fd99d;
+    --emo: #a891ff; --emo-soft: #2c2547; --snd: #f0a640; --snd-soft: #3a2b14; --pause: #a3a8b0; --pause-soft: #2a2d31;
+    --danger: #ff8a73; --danger-soft: #3d1d17; --warn-soft: #3a3115;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+code { font-family: var(--mono); font-size: 12.5px; background: var(--line-2); padding: 1px 5px; border-radius: 5px; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 24px; font-weight: 650; }
+h2 { font-size: 18px; font-weight: 650; }
+h3 { font-size: 14.5px; font-weight: 620; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.row { display: flex; align-items: center; }
+.gap { gap: 10px; } .gap-s { gap: 6px; }
+[hidden] { display: none !important; }
+
+/* ---------- icons */
+i[data-icon] { display: inline-flex; width: 18px; height: 18px; flex: none; }
+i[data-icon] svg { width: 100%; height: 100%; }
+
+/* ---------- layout */
+.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 18px 14px; border-right: 1px solid var(--line); background: var(--panel-2); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 8px; }
+.logo { width: 34px; height: 34px; flex: none; }
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; background: none; border-radius: var(--radius-s); cursor: pointer; color: var(--ink-2); font-weight: 520; text-align: left; }
+.nav button:hover { background: var(--line-2); color: var(--ink); }
+.nav button.active { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.nav button.active i { color: var(--accent); }
+.side-status { margin-top: auto; display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.side-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-top: 6px; flex: none; }
+.side-status.ready .dot { background: var(--accent); }
+.side-status.busy .dot { background: var(--snd); animation: pulse 1.2s infinite; }
+.side-status.error .dot { background: var(--danger); }
+.ss-title { font-weight: 600; font-size: 13px; }
+.ss-sub { font-size: 12px; color: var(--muted); word-break: break-word; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.main { padding: 28px 32px 120px; min-width: 0; }
+.page { display: none; max-width: 1240px; }
+.page.active { display: block; animation: fadein .18s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.page-head p { color: var(--muted); margin-top: 4px; max-width: 70ch; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+.col-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.col-side { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; }
+@media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } .col-side { position: static; } }
+@media (max-width: 760px) { .app { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; } .nav { flex-direction: row; flex-wrap: wrap; } .side-status { display: none; } .main { padding: 18px; } }
+
+/* ---------- cards & fields */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.settings-panel { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span, .slider-field .sf-top span { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
+input[type=text], input[type=number], input[type=password], select, textarea {
+  width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+select { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2373767d' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+select.sm { width: auto; padding: 4px 28px 4px 8px; font-size: 12.5px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea { resize: vertical; line-height: 1.55; }
+.slider-field { display: flex; flex-direction: column; gap: 4px; }
+.sf-top { display: flex; justify-content: space-between; }
+.sf-top output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sf-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--line) var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); }
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; line-height: 1.35; flex-wrap: wrap; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle > span { width: 34px; height: 20px; border-radius: 20px; background: var(--line); position: relative; flex: none; transition: background .15s; }
+.toggle > span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.toggle input:checked + span { background: var(--accent); }
+.toggle input:checked + span::after { transform: translateX(14px); }
+.toggle input:focus-visible + span { box-shadow: 0 0 0 3px var(--accent-soft); }
+.toggle small { flex-basis: 100%; padding-left: 44px; margin-top: -4px; }
+details.advanced { border-top: 1px solid var(--line-2); padding-top: 10px; }
+details.advanced[open] { display: flex; flex-direction: column; gap: 14px; }
+details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 6px; }
+details > summary::before { content: "›"; display: inline-block; transition: transform .15s; font-size: 15px; }
+details[open] > summary::before { transform: rotate(90deg); }
+
+/* ---------- buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, transform .05s; white-space: nowrap; }
+a.btn { text-decoration: none; color: inherit; }
+.btn:hover { background: var(--line-2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn.primary i { color: var(--accent); }
+@media (prefers-color-scheme: dark) { .btn.primary i { color: var(--accent-ink); } .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .btn.primary:hover { background: var(--accent-strong); } }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--danger); }
+.btn.lg { padding: 10px 18px; font-size: 14.5px; }
+.btn.sm { padding: 5px 10px; font-size: 12.5px; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--panel); cursor: pointer; flex: none; }
+.icon-btn:hover { background: var(--line-2); }
+.icon-btn.sm { width: 30px; height: 30px; }
+.icon-btn.sm i { width: 15px; height: 15px; }
+
+/* ---------- editor */
+.editor-card { padding: 0; overflow: hidden; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); background: var(--panel-2); }
+.tool-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tool-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { border: 1px solid transparent; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; font-weight: 550; transition: filter .15s, transform .05s; background: var(--line-2); }
+.chip:hover { filter: brightness(.96); }
+.chip:active { transform: translateY(1px); }
+.chip.emo { background: var(--emo-soft); color: var(--emo); }
+.chip.snd { background: var(--snd-soft); color: var(--snd); }
+.chip.pause { background: var(--pause-soft); color: var(--pause); }
+.chip.style { background: var(--line-2); color: var(--ink-2); }
+.editor { position: relative; }
+.editor textarea, .editor-hl { font: 16px/1.65 var(--font); padding: 18px 20px; min-height: 260px; margin: 0; border: 0; border-radius: 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; letter-spacing: normal; }
+.editor textarea { position: relative; background: transparent; resize: vertical; display: block; box-shadow: none !important; z-index: 1; caret-color: var(--ink); }
+.editor-hl { position: absolute; inset: 0; color: transparent; pointer-events: none; overflow: hidden; }
+.editor-hl mark { color: transparent; border-radius: 5px; box-shadow: 0 0 0 1px transparent; }
+.editor-hl mark.emo { background: var(--emo-soft); }
+.editor-hl mark.snd { background: var(--snd-soft); }
+.editor-hl mark.pause { background: var(--pause-soft); }
+.editor-hl mark.bad { background: var(--danger-soft); }
+.editor-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line-2); gap: 10px; flex-wrap: wrap; }
+
+.sound-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.sound-buttons .btn { font-weight: 550; }
+
+/* ---------- audio input */
+.audio-input { display: flex; flex-direction: column; gap: 10px; }
+.ai-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.audio-input[data-norecord] .ai-modes { grid-template-columns: 1fr; }
+.drop, .rec { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; background: var(--panel-2); min-height: 120px; }
+.audio-input.big .drop, .audio-input.big .rec { min-height: 170px; }
+.drop:hover, .drop.over, .rec:hover { border-color: var(--accent); background: var(--accent-soft); }
+.drop i, .rec i { width: 26px; height: 26px; color: var(--accent); }
+.drop b, .rec b { font-weight: 620; }
+.drop small, .rec small { color: var(--muted); font-size: 12px; }
+.rec.recording { border-style: solid; border-color: var(--danger); background: var(--danger-soft); cursor: default; }
+.rec .rec-time { font: 600 22px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.rec .meter { width: 70%; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.rec .meter div { height: 100%; width: 0; background: var(--danger); transition: width .06s; }
+.ai-files { display: flex; flex-direction: column; gap: 8px; }
+.ai-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--panel-2); }
+.ai-file .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; font-size: 13px; }
+.ai-file .dur { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ai-file.loading { opacity: .6; }
+.ai-total { font-size: 12px; color: var(--muted); }
+.ai-total.ok { color: var(--accent-strong); }
+.ai-total.bad { color: var(--danger); }
+
+/* ---------- player */
+.player { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 10px 0; }
+.player + .player { border-top: 1px solid var(--line-2); }
+.player .p-label { grid-column: 1 / -1; font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; gap: 10px; }
+.play-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+@media (prefers-color-scheme: dark) { .play-btn { background: var(--accent); color: var(--accent-ink); } }
+.play-btn i { width: 18px; height: 18px; }
+.wave-wrap { position: relative; height: 56px; cursor: pointer; }
+.wave-wrap canvas { width: 100%; height: 100%; display: block; }
+.p-bottom { grid-column: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.p-time { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.p-actions { display: flex; gap: 6px; }
+.player.compact { grid-template-columns: auto 1fr; padding: 4px 0; }
+.player.compact .play-btn { width: 34px; height: 34px; }
+.player.compact .play-btn i { width: 14px; height: 14px; }
+.player.compact .wave-wrap { height: 36px; }
+.warnings { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.warn { background: var(--warn-soft); border-radius: var(--radius-s); padding: 7px 11px; font-size: 12.5px; }
+
+/* ---------- tabs */
+.tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 7px 14px; border-radius: 9px; cursor: pointer; font-weight: 560; color: var(--ink-2); }
+.tabs button:hover { color: var(--ink); }
+.tabs button.active { background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(0,0,0,.05); color: var(--ink); }
+.tabs.small button { padding: 5px 12px; font-size: 13px; }
+.badge { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; background: var(--snd-soft); color: var(--snd); }
+.notice { background: var(--warn-soft); border-radius: var(--radius-s); padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
+
+/* ---------- voices */
+.voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.voice-card { display: flex; flex-direction: column; gap: 12px; }
+.vc-top { display: flex; gap: 12px; align-items: center; }
+.avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex: none; font-size: 15px; letter-spacing: .02em; }
+.vc-name { font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-meta { font-size: 12px; color: var(--muted); }
+.vc-desc { font-size: 13px; color: var(--ink-2); min-height: 1.5em; }
+.emo-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.emo-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--emo-soft); color: var(--emo); border-radius: 999px; padding: 2px 4px 2px 9px; font-size: 12px; font-weight: 560; }
+.emo-tag button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 3px; display: inline-flex; opacity: .7; }
+.emo-tag button:hover { opacity: 1; }
+.emo-tag button i { width: 13px; height: 13px; }
+.vc-actions { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line-2); padding-top: 12px; }
+.vc-actions .spacer { flex: 1; }
+.empty { text-align: center; padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); }
+.empty h3 { color: var(--ink); font-size: 16px; }
+.empty-art { width: 64px; height: 64px; border-radius: 18px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.empty-art i { width: 28px; height: 28px; }
+.empty .btn { margin-top: 10px; }
+
+/* ---------- history */
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.h-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+.h-title { font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.kind { font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+.kind.tts { background: var(--accent-soft); color: var(--accent-strong); }
+.kind.sing { background: var(--emo-soft); color: var(--emo); }
+.kind.vc { background: var(--snd-soft); color: var(--snd); }
+.h-actions { display: flex; gap: 6px; align-items: start; }
+.h-players { grid-column: 1 / -1; }
+.h-text { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); background: var(--panel-2); border-radius: var(--radius-s); padding: 8px 10px; max-height: 4.6em; overflow: hidden; white-space: pre-wrap; }
+
+/* ---------- settings */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+.settings-grid .card { display: flex; flex-direction: column; gap: 14px; }
+.settings-grid .wide { grid-column: 1 / -1; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 560; }
+.engine-list { display: flex; flex-direction: column; gap: 6px; }
+.engine { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-s); font-size: 13px; }
+.engine .name { flex: 1; font-weight: 560; }
+.pill { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--line-2); color: var(--muted); font-weight: 600; }
+.pill.on { background: var(--accent-soft); color: var(--accent-strong); }
+.pill.off { background: var(--danger-soft); color: var(--danger); }
+.log { font: 11.5px/1.5 var(--mono); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 10px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
+
+/* ---------- jobs & toasts */
+.jobs { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; width: 360px; max-width: calc(100vw - 40px); z-index: 20; }
+.job { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0,0,0,.14); padding: 14px; display: flex; flex-direction: column; gap: 8px; animation: fadein .2s ease; }
+.job-top { display: flex; align-items: center; gap: 10px; }
+.job-title { flex: 1; font-weight: 620; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-msg { font-size: 12.5px; color: var(--ink-2); }
+.job-detail { font: 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 5px; border-radius: 5px; background: var(--line-2); overflow: hidden; }
+.bar div { height: 100%; background: var(--accent); width: 0; transition: width .4s ease; }
+.bar.indeterminate div { width: 35% !important; animation: slide 1.3s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.job.error { border-color: var(--danger); }
+.job.error .job-msg { color: var(--danger); white-space: pre-wrap; max-height: 9em; overflow: auto; }
+.toasts { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 40; align-items: center; }
+.toast { background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 550; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: fadein .2s ease; max-width: 80vw; }
+.toast.error { background: var(--danger); color: #fff; }
+
+/* ---------- dialogs */
+.dialog { border: 0; padding: 0; border-radius: 18px; background: var(--panel); color: var(--ink); width: 560px; max-width: calc(100vw - 30px); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+.dialog::backdrop { background: rgba(15, 15, 12, .45); backdrop-filter: blur(2px); }
+.dialog-body { padding: 22px; display: flex; flex-direction: column; gap: 14px; max-height: 88vh; overflow: auto; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.read-this p { margin-top: 8px; font-size: 13px; color: var(--ink-2); background: var(--panel-2); padding: 10px 12px; border-radius: var(--radius-s); line-height: 1.6; }
+.consent { padding: 10px 12px; border-radius: var(--radius-s); background: var(--panel-2); }
+
+/* ---------- script studio */
+.script-picker { width: 260px; }
+.wrap { flex-wrap: wrap; }
+.spacer { flex: 1; }
+.script-top { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.title-input { font-size: 20px !important; font-weight: 650; border-color: transparent !important; padding: 4px 6px !important; background: transparent !important; }
+.title-input:hover { border-color: var(--line) !important; }
+.title-input:focus { border-color: var(--accent) !important; background: var(--panel) !important; }
+.timeline-card { position: sticky; top: 10px; z-index: 5; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+.tl-row { display: flex; align-items: center; gap: 14px; }
+.timeline { position: relative; flex: 1; height: 44px; border-radius: 10px; background: var(--line-2); overflow: hidden; cursor: pointer; }
+.tl-seg { position: absolute; top: 6px; bottom: 6px; border-radius: 5px; opacity: .85; transition: opacity .15s, top .15s, bottom .15s; }
+.tl-seg:hover { opacity: 1; top: 3px; bottom: 3px; }
+.tl-seg.now { opacity: 1; top: 2px; bottom: 2px; box-shadow: 0 0 0 2px var(--panel); }
+.tl-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: var(--muted); }
+.timeline.stale .tl-seg { opacity: .35; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); left: 0; pointer-events: none; }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
+.tl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dotc { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+.export-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--line-2); padding-top: 10px; }
+.export-row .tool-label { margin-right: 4px; }
+.export-row.disabled a { opacity: .45; pointer-events: none; }
+.btn.primary-soft { background: var(--accent-soft); border-color: transparent; color: var(--accent-strong); }
+.lines { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.line { display: grid; grid-template-columns: 28px 150px minmax(0, 1fr) auto; gap: 10px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: 12px; padding: 10px 10px 8px 10px; transition: box-shadow .15s, border-color .15s; }
+.line.playing { box-shadow: 0 0 0 2px var(--c); }
+.line.generating { border-color: var(--snd); border-left-color: var(--c); }
+.line.is-pause, .line.is-blank { background: var(--panel-2); }
+.ln-num { font: 600 12px var(--mono); color: var(--muted); padding-top: 9px; text-align: right; }
+.ln-speaker { display: flex; flex-direction: column; gap: 6px; }
+.ln-speaker select { font-weight: 620; color: var(--c); }
+.ln-text { border: 1px solid transparent !important; background: var(--panel-2) !important; min-height: 38px; resize: none; overflow: hidden; font-size: 14.5px; line-height: 1.5; }
+.ln-text:focus { background: var(--panel) !important; border-color: var(--accent) !important; }
+.ln-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 112px; }
+.ln-btns { display: flex; gap: 4px; }
+.ln-meta { grid-column: 3 / 5; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--muted); }
+.ln-meta select, .ln-meta input { width: auto; padding: 3px 26px 3px 8px; font-size: 12px; border-radius: 7px; }
+.ln-meta input { width: 64px; padding-right: 6px; }
+.ln-meta label { display: inline-flex; align-items: center; gap: 6px; }
+.ln-meta .mini { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px 4px; border-radius: 6px; display: inline-flex; }
+.ln-meta .mini:hover { background: var(--line-2); color: var(--ink); }
+.ln-meta .mini i { width: 15px; height: 15px; }
+.status { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.status.ready { background: var(--accent-soft); color: var(--accent-strong); }
+.status.empty { background: var(--line-2); color: var(--muted); }
+.status.changed { background: var(--snd-soft); color: var(--snd); }
+.status.generating { background: var(--snd-soft); color: var(--snd); animation: pulse 1.2s infinite; }
+.status.pause, .status.blank { background: var(--pause-soft); color: var(--pause); }
+.cast { display: flex; flex-direction: column; gap: 10px; }
+.cast-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--c); }
+.cast-top { display: flex; align-items: center; gap: 6px; }
+.cast-top input[type=text] { font-weight: 650; padding: 4px 8px; }
+.cast-top input[type=color] { width: 26px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; flex: none; }
+.cast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cast-grid select, .cast-grid input { font-size: 12.5px; padding: 5px 26px 5px 8px; }
+.cast-grid .full { grid-column: 1 / -1; }
+.cast-adv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 11.5px; color: var(--muted); }
+.cast-adv label { display: flex; flex-direction: column; gap: 2px; }
+.cast-adv input { padding: 4px 6px; font-size: 12px; }
+.divider { height: 1px; background: var(--line-2); margin: 2px 0; }
+.dialog.wide { width: 720px; }
+.dialog textarea { font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.seg { display: flex; gap: 16px; font-size: 13px; }
+.seg label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.lan-urls { display: flex; flex-direction: column; gap: 6px; }
+.lan-urls a { font: 600 14px var(--mono); color: var(--accent-strong); }
+@media (max-width: 900px) { .line { grid-template-columns: 22px 1fr; } .ln-speaker { grid-column: 2; } .ln-text { grid-column: 1 / -1; } .ln-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; } .ln-meta { grid-column: 1 / -1; } .script-picker { width: 180px; } }
+
+/* ---------- web edition */
+.model-card { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid transparent; margin-bottom: 16px; flex-wrap: wrap; }
+.model-card .mc-text { flex: 1; min-width: 240px; font-size: 13.5px; color: var(--ink-2); }
+.model-card b { color: var(--ink); }
+.model-card.warn { background: var(--warn-soft); }
+.model-card.err { background: var(--danger-soft); }
+.dl { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.dl .bar { height: 7px; }
+.dl-text { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.side-status .bar { margin-top: 6px; }
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg-ctl { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; background: var(--panel-2); }
+.seg-ctl button { border: 0; background: none; padding: 6px 10px; border-radius: 7px; cursor: pointer; font-weight: 560; font-size: 13px; color: var(--ink-2); }
+.seg-ctl button.active { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.kv dd small { color: var(--muted); font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M9 21c0-6 4-11 10-11 2.6 0 4.6 1 6 2.4-1.8-.3-3.4.2-4.4 1.3 1.9.4 3.4 1.6 4.2 3.3-3-.9-6.2-.2-8.3 2.2L14 21.5 9 21z" fill="#fff"/><circle cx="19.4" cy="14.2" r="1.3" fill="var(--accent)"/><path d="M6.5 24h3M6 26.5h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>
+      <div><div class="brand-name">Parrot Studio</div><div class="brand-sub">Free voice lab · in your browser</div></div>
+    </div>
+    <nav class="nav">
+      <button data-page="speech" class="active"><i data-icon="type"></i>Text to Speech</button>
+      <button data-page="scripts"><i data-icon="film"></i>Script Studio</button>
+      <button data-page="voices"><i data-icon="users"></i>Voices</button>
+      <button data-page="history"><i data-icon="clock"></i>History</button>
+      <button data-page="settings"><i data-icon="gear"></i>Settings</button>
+    </nav>
+    <div class="side-status" id="sideStatus">
+      <div class="dot"></div><div style="flex:1;min-width:0"><div class="ss-title">Starting...</div><div class="ss-sub"></div><div class="bar" hidden><div></div></div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ======================= SPEECH ======================= -->
+    <section class="page active" id="page-speech">
+      <header class="page-head">
+        <div><h1>Text to Speech</h1><p>Type anything and hear it in any voice. Add tags for emotions and sounds.</p></div>
+      </header>
+      <div class="model-card" id="modelBanner" hidden></div>
+      <div class="cols">
+        <div class="col-main">
+          <div class="card editor-card">
+            <div class="toolbar">
+              <div class="tool-group"><span class="tool-label">Emotion</span><div class="chips" id="emotionChips"></div></div>
+              <div class="tool-group"><span class="tool-label">Sounds</span><div class="chips" id="soundChips"></div></div>
+            </div>
+            <div class="editor">
+              <div class="editor-hl" id="editorHl" aria-hidden="true"></div>
+              <textarea id="script" spellcheck="true" placeholder="Type what the voice should say...
+
+Try:  [happy] No way, you actually did it? [laugh] [sad] I really wish I could have been there... [pause 1s] [whisper] Don't tell anyone."></textarea>
+            </div>
+            <div class="editor-foot">
+              <div class="muted small" id="charCount">0 / 6000</div>
+              <div class="row gap">
+                <button class="btn ghost" id="clearScript">Clear</button>
+                <button class="btn primary lg" id="generateBtn"><i data-icon="sparkles"></i>Generate speech</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="speechOutput" hidden>
+            <div class="card-head"><h3>Result</h3><div class="muted small" id="speechOutMeta"></div></div>
+            <div id="speechPlayers"></div>
+            <div class="warnings" id="speechWarnings"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Just the sound</h3><span class="muted small">Make the voice laugh, sigh, gasp... with no words (uses Turbo)</span></div>
+            <div class="sound-buttons" id="quickSounds"></div>
+          </div>
+        </div>
+
+        <aside class="col-side card settings-panel">
+          <label class="field"><span>Voice</span>
+            <div class="row gap-s">
+              <select id="ttsVoice" class="voice-select"></select>
+              <button class="icon-btn" id="ttsVoicePlay" title="Hear the voice sample"><i data-icon="play"></i></button>
+            </div>
+          </label>
+          <label class="field"><span>Model</span><select id="ttsModel"></select><small id="modelHint" class="hint"></small></label>
+          <label class="field"><span>Emotion</span><select id="ttsEmotion"></select></label>
+          <div class="slider-field"><div class="sf-top"><span>Emotion strength</span><output id="strengthOut"></output></div><input type="range" id="ttsStrength" min="0" max="2" step="0.05" value="1"></div>
+          <div class="slider-field"><div class="sf-top"><span>Speed</span><output id="speedOut"></output></div><input type="range" id="ttsSpeed" min="0.6" max="1.6" step="0.02" value="1"></div>
+          <div class="slider-field"><div class="sf-top"><span>Pitch</span><output id="pitchOut"></output></div><input type="range" id="ttsPitch" min="-6" max="6" step="0.5" value="0"></div>
+          <small class="hint">Every take comes out a little different - generate again if you want another read. Ctrl+Enter generates.</small>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ======================= SCRIPT STUDIO ======================= -->
+    <section class="page" id="page-scripts">
+      <header class="page-head">
+        <div><h1>Script Studio</h1><p>Write a scene with several characters, each in their own voice. Get one soundtrack, plus subtitles and separate tracks for your video editor.</p></div>
+        <div class="row gap">
+          <select id="scriptPicker" class="script-picker" title="Open a script"></select>
+          <button class="btn primary" id="newScriptBtn"><i data-icon="plus"></i>New script</button>
+        </div>
+      </header>
+
+      <div class="empty" id="scriptsEmpty" hidden>
+        <div class="empty-art"><i data-icon="film"></i></div>
+        <h3>No scripts yet</h3>
+        <p>Paste a script like <code>BOB: Hi there!</code> and give each character a voice.</p>
+        <button class="btn primary" id="newScriptBtn2"><i data-icon="plus"></i>Start a script</button>
+      </div>
+
+      <div id="scriptEditor" hidden>
+        <div class="card script-top">
+          <input type="text" id="scTitle" class="title-input" maxlength="80" placeholder="Script title">
+          <div class="row gap wrap">
+            <span class="muted small" id="scStats"></span>
+            <span class="spacer"></span>
+            <button class="btn ghost" id="scImport"><i data-icon="upload"></i>Paste script</button>
+            <button class="icon-btn" id="scDelete" title="Delete this script"><i data-icon="trash"></i></button>
+            <button class="btn primary lg" id="scGenerate"><i data-icon="sparkles"></i>Generate all</button>
+          </div>
+        </div>
+
+        <div class="card timeline-card" id="scTimelineCard">
+          <div class="tl-row">
+            <button class="play-btn" id="scPlay" title="Play the whole scene"><i data-icon="play"></i></button>
+            <div class="timeline" id="scTimeline"><div class="tl-empty" id="scTlEmpty">Generate the lines to hear the full scene</div><div class="playhead" id="scPlayhead"></div></div>
+            <span class="p-time" id="scTime">0:00 / 0:00</span>
+          </div>
+          <div class="tl-legend" id="scLegend"></div>
+          <div class="export-row" id="scExports">
+            <span class="tool-label">Export</span>
+            <button class="btn sm" data-export="wav"><i data-icon="download"></i>Soundtrack WAV</button>
+            <button class="btn sm" data-export="mp3"><i data-icon="download"></i>MP3</button>
+            <button class="btn sm" data-export="srt"><i data-icon="download"></i>Subtitles (SRT)</button>
+            <button class="btn sm" data-export="srt_names"><i data-icon="download"></i>SRT with names</button>
+            <button class="btn sm primary-soft" data-export="pack"><i data-icon="download"></i>Video pack (ZIP)</button>
+            <button class="btn sm ghost" id="scToHistory"><i data-icon="clock"></i>Save to History</button>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="col-main">
+            <div class="lines" id="scLines"></div>
+            <div class="row gap">
+              <button class="btn" id="scAddLine"><i data-icon="plus"></i>Add line</button>
+              <span class="muted small">Tip: tags like <code>[laugh]</code> <code>[angry]</code> <code>[pause 1s]</code> work in any line. Ctrl+Enter generates the line you're typing in.</span>
+            </div>
+          </div>
+          <aside class="col-side settings-panel card">
+            <div class="card-head"><h3>Cast</h3><button class="btn sm ghost" id="scAddCast"><i data-icon="plus"></i>Character</button></div>
+            <div class="cast" id="scCast"></div>
+            <div class="divider"></div>
+            <h3>Scene settings</h3>
+            <label class="field"><span>Model</span><select id="scModel"></select></label>
+            <div class="slider-field"><div class="sf-top"><span>Gap between lines</span><output id="scGapOut"></output></div><input type="range" id="scGap" min="0" max="2" step="0.05" value="0.35"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VOICES ======================= -->
+    <section class="page" id="page-voices">
+      <header class="page-head">
+        <div><h1>Voices</h1><p>Clone a voice from 10-20 seconds of clear audio. Add extra clips for emotions to make them even more convincing. Voices stay in this browser.</p></div>
+        <button class="btn primary" id="addVoiceBtn"><i data-icon="plus"></i>Add voice</button>
+      </header>
+      <div class="voice-grid" id="voiceGrid"></div>
+      <div class="empty" id="voicesEmpty" hidden>
+        <div class="empty-art"><i data-icon="users"></i></div>
+        <h3>No voices yet</h3>
+        <p>Upload or record a short clip of the voice you want to use.</p>
+        <button class="btn primary" id="addVoiceBtn2"><i data-icon="plus"></i>Add your first voice</button>
+      </div>
+    </section>
+
+    <!-- ======================= HISTORY ======================= -->
+    <section class="page" id="page-history">
+      <header class="page-head">
+        <div><h1>History</h1><p>Everything you've generated, saved in this browser.</p></div>
+        <button class="btn ghost" id="clearHistory"><i data-icon="trash"></i>Clear history</button>
+      </header>
+      <div class="tabs small" id="histTabs">
+        <button data-kind="" class="active">All</button><button data-kind="tts">Speech</button><button data-kind="script">Scripts</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+      <div class="empty" id="historyEmpty" hidden><div class="empty-art"><i data-icon="clock"></i></div><h3>Nothing here yet</h3><p>Generated audio shows up here.</p></div>
+    </section>
+
+    <!-- ======================= SETTINGS ======================= -->
+    <section class="page" id="page-settings">
+      <header class="page-head"><div><h1>Settings</h1><p>Your device, the voice models and your saved data.</p></div></header>
+      <div class="settings-grid">
+        <div class="card">
+          <div class="card-head"><h3>Your device</h3></div>
+          <dl class="kv" id="hwInfo"></dl>
+          <label class="field"><span>Run the voice model on</span>
+            <select id="setDevice"><option value="auto">Graphics card if available (fast)</option><option value="wasm">CPU only (slower, most compatible)</option></select>
+          </label>
+          <div class="row gap"><button class="btn ghost" id="freeMem">Free memory now</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Voice models</h3></div>
+          <div id="modelList" class="engine-list"></div>
+          <p class="hint">Models download from Hugging Face the first time they're used and are kept in your browser's storage, so later visits load them from disk (and work offline).</p>
+          <button class="btn ghost" id="clearModels"><i data-icon="trash"></i>Delete downloaded models</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Your data</h3></div>
+          <dl class="kv" id="storageInfo"></dl>
+          <p class="hint">Voices, scripts and history never leave this device - there's no account and no server. They're tied to this browser on this computer, so clearing site data deletes them.</p>
+          <div class="row gap wrap">
+            <button class="btn" id="persistBtn">Protect my files from cleanup</button>
+            <button class="btn ghost" id="clearAll"><i data-icon="trash"></i>Delete everything</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Need singing, accents or the voice changer?</h3></div>
+          <p class="muted">Those need models too big for a browser tab. They're in the <b>Parrot Studio desktop app</b> for Windows, which runs the same voices on your graphics card plus Seed-VC (voice changer and singing), accents and the optional Song Writer.</p>
+        </div>
+        <div class="card wide">
+          <div class="card-head"><h3>Use voices responsibly</h3></div>
+          <p class="muted">Only clone voices you own or have permission to use, and don't use clones to deceive people. Speech is made with Chatterbox by Resemble AI (MIT license) running through Transformers.js. MP3 export uses lamejs (LGPL).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="jobs" id="jobs"></div>
+<div class="toasts" id="toasts"></div>
+
+<dialog id="voiceDialog" class="dialog">
+  <form method="dialog" class="dialog-body" id="voiceForm">
+    <div class="dialog-head"><h2>Add a voice</h2><button class="icon-btn" value="cancel" formnovalidate><i data-icon="x"></i></button></div>
+    <label class="field"><span>Name</span><input type="text" id="vName" required maxlength="60" placeholder="e.g. Announcer Bob"></label>
+    <label class="field"><span>Description <small class="muted">(optional)</small></span><input type="text" id="vDesc" maxlength="300" placeholder="e.g. Deep, warm, slightly raspy"></label>
+    <div class="field"><span>Voice recordings</span>
+      <small class="hint">10-20 seconds of one person talking clearly, with no music behind them. Several clips are joined together.</small>
+      <div class="audio-input multi" id="voiceInput"></div>
+    </div>
+    <details class="read-this"><summary>Recording yourself? Read this out loud</summary>
+      <p>"Every morning I walk down to the little cafe on the corner. The owner always waves and asks how my day is going. Some days I tell him it's great, other days I just laugh and order the biggest coffee they have. Honestly, it's the best part of my routine, and I wouldn't trade it for anything."</p>
+    </details>
+    <label class="toggle consent"><input type="checkbox" id="vConsent"><span></span>This is my voice, or I have permission to clone it.</label>
+    <div class="dialog-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="vCreate" value="default">Create voice</button></div>
+  </form>
+</dialog>
+
+<dialog id="emoDialog" class="dialog">
+  <form method="dialog" class="dialog-body">
+    <div class="dialog-head"><h2>Add an emotion sample</h2><button class="icon-btn" value="cancel" formnovalidate><i data-icon="x"></i></button></div>
+    <p class="muted small">A clip of the same voice sounding this way. When you generate with that emotion, Parrot uses this clip - the most convincing way to get real emotion.</p>
+    <label class="field"><span>Emotion</span><select id="emoWhich"></select></label>
+    <div class="audio-input" id="emoInput"></div>
+    <div class="dialog-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="default">Save sample</button></div>
+  </form>
+</dialog>
+
+<dialog id="importDialog" class="dialog wide">
+  <form method="dialog" class="dialog-body" id="importForm">
+    <div class="dialog-head"><h2>Paste a script</h2><button class="icon-btn" value="cancel" formnovalidate><i data-icon="x"></i></button></div>
+    <p class="muted small">One line per character, written as <code>NAME: what they say</code>. Add an emotion in brackets after the name: <code>BOB (angry): ...</code>. A line with just <code>[pause 2s]</code> adds silence. Lines starting with <code>#</code> are ignored.</p>
+    <textarea id="importText" rows="13" spellcheck="false" placeholder="NARRATOR: It was a dark and stormy night.
+BOB (scared): Did you hear that? [gasp]
+ALICE: [whisper] Shh... it's coming from the basement.
+[pause 1s]
+BOB: I'm not going down there. [laugh]"></textarea>
+    <div class="row gap wrap">
+      <button class="btn sm ghost" type="button" id="importSample">Use an example</button>
+      <span class="spacer"></span>
+      <span class="muted small" id="importPreview"></span>
+    </div>
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="importMode" value="replace" checked> Replace all lines</label>
+      <label><input type="radio" name="importMode" value="append"> Add to the end</label>
+    </div>
+    <div class="dialog-foot"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="default">Import</button></div>
+  </form>
+</dialog>
+
+<script type="text/js-worker" id="worker-src">// Parrot Studio Web - voice engine. Runs Chatterbox inside a Web Worker with
+// Transformers.js (WebGPU on the graphics card, WASM on the CPU as a fallback).
+// Model files come from Hugging Face the first time and are then cached by the
+// browser. Message protocol: {id, op, ...} in, {id, type: "result"|"error"|"progress"} out.
+import { ChatterboxModel, AutoProcessor, AutoConfig, Tensor, env, InterruptableStoppingCriteria } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
+
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+const fp32Parts = { embed_tokens: "fp32", speech_encoder: "fp32", conditional_decoder: "fp32" };
+// Ordered attempts per model and device. The first that loads wins.
+const PLANS = {
+  expressive: {
+    // Original Chatterbox (500M): emotion "exaggeration" control. Same plan the
+    // reference browser demo ships: only the language model is quantized.
+    webgpu: [
+      { id: "onnx-community/chatterbox-ONNX", device: "webgpu", dtype: { ...fp32Parts, language_model: "q4f16" }, needsF16: true },
+      { id: "onnx-community/chatterbox-ONNX", device: "webgpu", dtype: { ...fp32Parts, language_model: "q4" } },
+    ],
+    wasm: [{ id: "onnx-community/chatterbox-ONNX", device: "wasm", dtype: { ...fp32Parts, language_model: "q4" } }],
+    defaultVoice: "onnx-community/chatterbox-ONNX",
+  },
+  turbo: {
+    // Chatterbox Turbo (350M): sound tags like [laugh]. WebGPU can't run the
+    // official export's int64 casts, so community int32 copies are used there.
+    webgpu: [
+      { id: "spacekaren/chatterbox-turbo-webgpu", device: "webgpu", dtype: q("q4f16"), needsF16: true },
+      { id: "ttslab/chatterbox-turbo-webgpu", device: "webgpu", dtype: q("q4f16"), needsF16: true },
+    ],
+    wasm: [{ id: "ResembleAI/chatterbox-turbo-ONNX", device: "wasm", dtype: q("q4") }],
+    defaultVoice: "ResembleAI/chatterbox-turbo-ONNX",
+  },
+};
+function q(d) {
+  return { embed_tokens: d, speech_encoder: d, language_model: d, conditional_decoder: d };
+}
+
+let current = null; // {key, model, processor, plan}
+let loading = null; // Promise
+const speakers = new Map(); // `${modelKey}|${voiceKey}` -> {name: Tensor}
+let stopper = null;
+let gpuInfo = null;
+
+const post = (msg, transfer) => self.postMessage(msg, transfer || []);
+
+async function detectGpu() {
+  if (gpuInfo) return gpuInfo;
+  gpuInfo = { webgpu: false, fp16: false, adapter: null };
+  try {
+    if (self.navigator && navigator.gpu) {
+      const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+      if (a) {
+        gpuInfo.webgpu = true;
+        gpuInfo.fp16 = a.features.has("shader-f16");
+        const info = a.info || (a.requestAdapterInfo ? await a.requestAdapterInfo() : {});
+        gpuInfo.adapter = [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "GPU";
+      }
+    }
+  } catch (e) {
+    gpuInfo.error = String(e && e.message || e);
+  }
+  return gpuInfo;
+}
+
+async function withArchitecture(id) {
+  // The ONNX repos declare model_type "chatterbox" but no architectures, which
+  // makes Transformers.js guess the wrong file layout. Name it explicitly.
+  try {
+    const config = await AutoConfig.from_pretrained(id);
+    if (config.architectures && config.architectures.length) return config;
+    return Object.assign(config, { architectures: ["ChatterboxModel"] });
+  } catch (e) {
+    return undefined;
+  }
+}
+
+async function load(key, devicePref, reqId) {
+  if (current && current.key === key) return describe();
+  if (loading) await loading.catch(() => {});
+  if (current && current.key === key) return describe();
+  loading = (async () => {
+    if (current) { // one model in memory at a time
+      const old = current;
+      current = null;
+      for (const k of [...speakers.keys()]) if (k.startsWith(old.key + "|")) speakers.delete(k);
+      try { await old.model.dispose(); } catch (e) { /* ignore */ }
+    }
+    const gpu = await detectGpu();
+    const useGpu = devicePref !== "wasm" && gpu.webgpu;
+    const spec = PLANS[key];
+    if (!spec) throw new Error("Unknown model " + key);
+    let plans = useGpu ? [...spec.webgpu, ...spec.wasm] : spec.wasm;
+    if (useGpu && !gpu.fp16) plans = plans.filter(p => !p.needsF16);
+    const failures = [];
+    for (const plan of plans) {
+      try {
+        post({ id: reqId, type: "progress", stage: "load", message: `Loading ${key === "turbo" ? "Turbo" : "Expressive"} model on ${plan.device === "webgpu" ? "your GPU" : "the CPU"}...`, plan: describePlan(plan) });
+        const config = await withArchitecture(plan.id);
+        const model = await ChatterboxModel.from_pretrained(plan.id, {
+          ...(config ? { config } : {}),
+          device: plan.device,
+          // "model" repeats the language model's dtype for the library's download-size
+          // pre-check, which looks it up by session name instead of file name.
+          dtype: { ...plan.dtype, model: plan.dtype.language_model },
+          progress_callback: p => post({ id: reqId, type: "progress", stage: "download", ...slim(p) }),
+        });
+        let processor;
+        try {
+          processor = await AutoProcessor.from_pretrained(plan.id);
+        } catch (e) {
+          await model.dispose().catch(() => {});
+          throw e;
+        }
+        current = { key, model, processor, plan };
+        return describe();
+      } catch (e) {
+        failures.push(`${describePlan(plan)}: ${e && e.message || e}`);
+        post({ id: reqId, type: "progress", stage: "fallback", message: "That didn't work here, trying another way...", reason: String(e && e.message || e) });
+      }
+    }
+    if (failures.every(f => /fetch|network|load failed|ERR_|404|403|CORS/i.test(f)))
+      throw new Error("Couldn't download the voice model - check your internet connection (the first download needs it). If this network blocks huggingface.co, like some school or work Wi-Fi, try another one. [" + failures.join(" | ") + "]");
+    throw new Error("Couldn't load the voice model. " + failures.join(" | "));
+  })();
+  try {
+    return await loading;
+  } finally {
+    loading = null;
+  }
+}
+
+function slim(p) {
+  return { status: p.status, file: p.file, name: p.name, loaded: p.loaded, total: p.total, progress: p.progress };
+}
+function describePlan(p) {
+  return `${p.id} (${p.device}, ${p.dtype.language_model})`;
+}
+function describe() {
+  return { key: current.key, device: current.plan.device, modelId: current.plan.id, dtype: current.plan.dtype.language_model, gpu: gpuInfo };
+}
+
+function toWire(t) {
+  return { type: t.type, data: t.data, dims: [...t.dims] };
+}
+function fromWire(w) {
+  return new Tensor(w.type, w.data, w.dims);
+}
+
+async function embed(key, voiceKey, samples) {
+  if (!current || current.key !== key) throw new Error("Model not loaded");
+  const out = await current.model.encode_speech(new Tensor("float32", samples, [1, samples.length]));
+  const wire = {};
+  const live = {};
+  for (const n of ["audio_features", "audio_tokens", "speaker_embeddings", "speaker_features"]) {
+    if (!out[n]) throw new Error(`The voice encoder didn't return ${n}`);
+    wire[n] = toWire(out[n]);
+    live[n] = out[n];
+  }
+  speakers.set(key + "|" + voiceKey, live);
+  return wire;
+}
+
+function setSpeaker(key, voiceKey, wire) {
+  const live = {};
+  for (const [n, w] of Object.entries(wire)) live[n] = fromWire(w);
+  speakers.set(key + "|" + voiceKey, live);
+  return true;
+}
+
+async function defaultVoice(key) {
+  const repo = PLANS[key].defaultVoice;
+  const r = await fetch(`https://huggingface.co/${repo}/resolve/main/default_voice.wav`);
+  if (!r.ok) throw new Error("No built-in voice available - add a voice on the Voices page.");
+  return await r.arrayBuffer();
+}
+
+function tokenBudget(text) {
+  // ~2.4 speech tokens per character (25 tokens = 1 second), with headroom.
+  return Math.min(1024, Math.max(96, Math.ceil((text.length * 2.4 + 20) * 1.25)));
+}
+
+async function generate(key, voiceKey, text, exaggeration) {
+  if (!current || current.key !== key) throw new Error("Model not loaded");
+  const spk = speakers.get(key + "|" + voiceKey);
+  if (!spk) throw new Error("Voice not prepared");
+  const inputs = await current.processor(text);
+  stopper = InterruptableStoppingCriteria ? new InterruptableStoppingCriteria() : null;
+  try {
+    const waveform = await current.model.generate({
+      ...inputs,
+      ...spk,
+      exaggeration,
+      max_new_tokens: tokenBudget(text),
+      ...(stopper ? { stopping_criteria: [stopper] } : {}),
+    });
+    if (stopper && stopper.interrupted) throw new Error("Cancelled");
+    return Float32Array.from(waveform.data);
+  } finally {
+    stopper = null;
+  }
+}
+
+self.onmessage = async (e) => {
+  const m = e.data || {};
+  const { id, op } = m;
+  try {
+    let data;
+    if (op === "info") data = { gpu: await detectGpu(), loaded: current ? describe() : null };
+    else if (op === "load") data = await load(m.model, m.device, id);
+    else if (op === "embed") data = await embed(m.model, m.voiceKey, m.samples);
+    else if (op === "setSpeaker") data = setSpeaker(m.model, m.voiceKey, m.tensors);
+    else if (op === "hasSpeaker") data = speakers.has(m.model + "|" + m.voiceKey);
+    else if (op === "defaultVoice") data = await defaultVoice(m.model);
+    else if (op === "generate") {
+      const wav = await generate(m.model, m.voiceKey, m.text, m.exaggeration);
+      post({ id, type: "result", data: wav }, [wav.buffer]);
+      return;
+    } else if (op === "cancel") {
+      if (stopper) stopper.interrupt();
+      data = true;
+    } else if (op === "unload") {
+      if (current) { try { await current.model.dispose(); } catch (x) { /* ignore */ } }
+      current = null;
+      speakers.clear();
+      data = true;
+    } else throw new Error("Unknown op " + op);
+    post({ id, type: "result", data });
+  } catch (err) {
+    let msg = String(err && err.message || err);
+    if (/out of memory|OOM|allocation/i.test(msg)) msg += " - your device ran out of memory. Close other tabs/apps and try again.";
+    post({ id, type: "error", error: msg });
+  }
+};
+post({ type: "ready" });
+</script>
+<script>
+// ---------------------------------------------------------------- utilities
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("parrot." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("parrot." + k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("");
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+function fmtTime(s) { if (!isFinite(s)) s = 0; return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
+function fmtBytes(b) { if (!b) return "0 MB"; return b > 1e9 ? (b / 1e9).toFixed(2) + " GB" : Math.round(b / 1e6) + " MB"; }
+function fmtDate(t) {
+  const d = new Date(t), now = new Date();
+  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(msg, kind = "") {
+  const t = el("div", { class: "toast " + kind }, msg);
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), kind === "error" ? 7000 : 3500);
+}
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function safeName(s) { return (s || "clip").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 50) || "clip"; }
+function download(blob, name) {
+  const a = el("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+const ICONS = {
+  type: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  pause: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  edit: '<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18.5 2.5a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4z"/>',
+  reuse: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  insert: '<path d="M12 5v14M5 12h14"/>',
+  chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
+};
+function icon(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`; }
+function ic(n) { const i = el("i", { "data-icon": n }); i.innerHTML = icon(n); return i; }
+function hydrateIcons(root = document) { $$("i[data-icon]", root).forEach(i => { if (!i.firstChild) i.innerHTML = icon(i.dataset.icon); }); }
+
+// ---------------------------------------------------------------- storage (IndexedDB)
+const DB = {
+  db: null,
+  async open() {
+    if (this.db) return this.db;
+    this.db = await new Promise((res, rej) => {
+      const r = indexedDB.open("parrot-studio", 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        for (const s of ["voices", "blobs", "speakers", "history", "scripts", "lines"]) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error("Your browser blocked storage (private window?)."));
+    });
+    return this.db;
+  },
+  async tx(storeName, mode, fn) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(storeName, mode);
+      const s = t.objectStore(storeName);
+      let out;
+      Promise.resolve(fn(s)).then(v => { out = v; });
+      t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error("Storage failed (disk full?)"));
+    });
+  },
+  get(s, k) { return this.tx(s, "readonly", st => st.get(k)); },
+  put(s, k, v) { return this.tx(s, "readwrite", st => { st.put(v, k); }); },
+  del(s, k) { return this.tx(s, "readwrite", st => { st.delete(k); }); },
+  async all(s) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const out = [];
+      const r = d.transaction(s, "readonly").objectStore(s).openCursor();
+      r.onsuccess = () => { const c = r.result; if (c) { out.push(c.value); c.continue(); } else res(out); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async keys(s) { return this.tx(s, "readonly", st => st.getAllKeys()); },
+  async clear(s) { return this.tx(s, "readwrite", st => { st.clear(); }); },
+};
+
+// ---------------------------------------------------------------- text: tags, chunks
+const SOUND_TAGS = {
+  laugh: "laugh", laughs: "laugh", laughing: "laugh", laughter: "laugh", chuckle: "chuckle", chuckles: "chuckle", giggle: "chuckle", giggles: "chuckle",
+  sigh: "sigh", sighs: "sigh", gasp: "gasp", gasps: "gasp", cough: "cough", coughs: "cough", "clear throat": "clear throat", "clears throat": "clear throat",
+  sniff: "sniff", sniffs: "sniff", sniffle: "sniff", groan: "groan", groans: "groan", shush: "shush", shh: "shush",
+};
+const SOUND_LIST = ["laugh", "chuckle", "sigh", "gasp", "cough", "clear throat", "sniff", "groan", "shush"];
+const EMO_TAGS = {
+  neutral: "neutral", normal: "neutral", happy: "happy", cheerful: "happy", joyful: "happy", excited: "excited", excitedly: "excited",
+  sad: "sad", sadly: "sad", crying: "sad", angry: "angry", angrily: "angry", mad: "angry", furious: "angry",
+  scared: "scared", afraid: "scared", fearful: "scared", nervous: "scared", nervously: "scared", terrified: "scared",
+  calm: "calm", calmly: "calm", relaxed: "calm", soft: "calm", softly: "calm", whisper: "whisper", whispers: "whisper", whispering: "whisper",
+  shout: "shout", shouts: "shout", shouting: "shout", yell: "shout", yelling: "shout", screaming: "shout",
+  surprised: "surprised", shocked: "surprised", amazed: "surprised", disgusted: "disgusted", melancholic: "melancholic", wistful: "melancholic", gloomy: "melancholic",
+};
+const EMO_LIST = ["neutral", "happy", "excited", "sad", "angry", "scared", "calm", "whisper", "shout", "surprised", "disgusted", "melancholic"];
+const EMO_EMOJI = { neutral: "😐", happy: "😊", excited: "🤩", sad: "😢", angry: "😠", scared: "😨", calm: "😌", whisper: "🤫", shout: "📣", surprised: "😮", disgusted: "🤢", melancholic: "🥀" };
+const SND_EMOJI = { laugh: "😂", chuckle: "😄", sigh: "😮‍💨", gasp: "😲", cough: "😷", "clear throat": "🗣️", sniff: "👃", groan: "😩", shush: "🤫" };
+// exag feeds the Expressive model; rate/pitch/fx are applied after.
+const EMOTIONS = {
+  neutral: { exag: 0.5, rate: 1, pitch: 0, punct: null, fx: [] },
+  calm: { exag: 0.3, rate: 0.95, pitch: -0.3, punct: null, fx: [] },
+  happy: { exag: 0.8, rate: 1.03, pitch: 0.7, punct: "!", fx: [] },
+  excited: { exag: 1.1, rate: 1.06, pitch: 1.2, punct: "!", fx: [] },
+  sad: { exag: 0.65, rate: 0.9, pitch: -0.9, punct: "...", fx: [] },
+  angry: { exag: 1.3, rate: 1.02, pitch: -0.3, punct: "!", fx: ["drive"] },
+  scared: { exag: 1.0, rate: 1.06, pitch: 0.9, punct: null, fx: ["tremble"] },
+  whisper: { exag: 0.35, rate: 0.96, pitch: 0, punct: null, fx: ["whisper"] },
+  shout: { exag: 1.5, rate: 1, pitch: 0.7, punct: "!", fx: ["drive"] },
+  surprised: { exag: 1.0, rate: 1.04, pitch: 1.3, punct: "?!", fx: [] },
+  disgusted: { exag: 0.85, rate: 0.95, pitch: -0.5, punct: null, fx: [] },
+  melancholic: { exag: 0.55, rate: 0.9, pitch: -0.7, punct: "...", fx: [] },
+};
+function preset(emotion, strength) {
+  const p = { ...(EMOTIONS[emotion] || EMOTIONS.neutral) };
+  const s = Math.max(0, Math.min(2, +strength || 0));
+  p.exag = Math.max(0.25, Math.min(1.6, 0.5 + (p.exag - 0.5) * s));
+  p.rate = 1 + (p.rate - 1) * s;
+  p.pitch = p.pitch * s;
+  p.s = s;
+  return p;
+}
+const TAG_RE = /\[([^\[\]]{1,40})\]/g;
+function pauseSeconds(tag) {
+  const m = /^(?:(long|short)\s+)?pause(?:\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|seconds)?)?$/.exec(tag);
+  if (!m) return null;
+  if (m[2]) return m[3] === "ms" ? +m[2] / 1000 : +m[2];
+  return { long: 1.5, short: 0.3 }[m[1]] || 0.7;
+}
+function parseScript(text, defEmotion = "neutral") {
+  const items = [], warnings = [];
+  let emotion = defEmotion, buf = "";
+  const flush = () => { const t = buf.replace(/[ \t]+/g, " ").trim(); buf = ""; if (t) items.push({ type: "speech", emotion, text: t }); };
+  text.replace(/\r\n/g, "\n").split(/\n\s*\n/).forEach((para, pi) => {
+    if (pi) { flush(); items.push({ type: "pause", seconds: 0.45 }); }
+    para = para.replace(/\n/g, " ");
+    let pos = 0, m;
+    TAG_RE.lastIndex = 0;
+    while ((m = TAG_RE.exec(para))) {
+      buf += para.slice(pos, m.index);
+      pos = m.index + m[0].length;
+      let raw = m[1].trim().toLowerCase();
+      const closing = raw.startsWith("/");
+      const tag = raw.replace(/^\//, "").trim();
+      if (closing) { if (EMO_TAGS[tag]) { flush(); emotion = defEmotion; } continue; }
+      if (SOUND_TAGS[tag]) buf += ` [${SOUND_TAGS[tag]}] `;
+      else if (EMO_TAGS[tag]) { flush(); emotion = EMO_TAGS[tag]; }
+      else {
+        const s = pauseSeconds(tag);
+        if (s !== null) { flush(); items.push({ type: "pause", seconds: Math.min(10, s) }); }
+        else warnings.push(`Unknown tag [${m[1]}] was skipped`);
+      }
+    }
+    buf += para.slice(pos);
+  });
+  flush();
+  const merged = [];
+  for (const it of items) {
+    const last = merged[merged.length - 1];
+    if (last && it.type === "speech" && last.type === "speech" && last.emotion === it.emotion) last.text += " " + it.text;
+    else merged.push({ ...it });
+  }
+  return { items: merged, warnings };
+}
+const hasSoundTags = items => items.some(it => it.type === "speech" && /\[[a-z ]+\]/.test(it.text));
+const stripSounds = t => t.replace(/\s*\[[a-z ]+\]\s*/g, " ").trim();
+function splitChunks(text, max = 150) {
+  text = text.trim();
+  if (text.length <= max) return text ? [text] : [];
+  const sentences = text.split(/(?<=[.!?…])\s+/).filter(s => s.trim());
+  const pieces = [];
+  for (const s of sentences) {
+    if (s.length <= max) { pieces.push(s); continue; }
+    let cur = "";
+    for (const part of s.split(/(?<=[,;:—–])\s+/)) {
+      let p = part;
+      while (p.length > max) {
+        let cut = p.lastIndexOf(" ", max);
+        if (cut < max / 3) cut = max;
+        pieces.push((cur + " " + p.slice(0, cut)).trim()); cur = ""; p = p.slice(cut).trim();
+      }
+      if (cur && cur.length + p.length + 1 > max) { pieces.push(cur); cur = p; } else cur = (cur + " " + p).trim();
+    }
+    if (cur) pieces.push(cur);
+  }
+  const chunks = [];
+  let cur = "";
+  for (const p of pieces) {
+    if (cur && cur.length + p.length + 1 > max) { chunks.push(cur); cur = p; } else cur = (cur + " " + p).trim();
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+function emphasize(text, punct) {
+  if (!punct) return text;
+  if (punct === "!" || punct === "?!") {
+    text = text.replace(/(^|[^.!?])\.(\s|$)/g, "$1!$2");
+    if (punct === "!" && !/[.!?…]$/.test(text.trim())) text = text.trim() + "!";
+  } else if (punct === "...") {
+    text = text.replace(/(^|[^.!?])\.(\s|$)/g, "$1...$2");
+  }
+  return text;
+}
+
+// Same clean-up the official Chatterbox code applies before speaking.
+function puncNorm(text) {
+  text = text.replace(/\s+/g, " ").trim();
+  if (!text) return text;
+  if (/^[a-z]/.test(text)) text = text[0].toUpperCase() + text.slice(1);
+  for (const [a, b] of [["...", ", "], ["…", ", "], [":", ","], [" - ", ", "], [";", ", "], ["—", "-"], ["–", "-"], [" ,", ","], ["“", '"'], ["”", '"'], ["‘", "'"], ["’", "'"]]) text = text.split(a).join(b);
+  text = text.replace(/\s+/g, " ").trim();
+  if (!/[.!?,-]$/.test(text) && !/\]$/.test(text)) text += ".";
+  return text;
+}
+
+// ---------------------------------------------------------------- audio toolkit (mono Float32Array)
+const SR = 24000; // Chatterbox works at 24 kHz end to end
+
+const Audio24 = {
+  SR,
+
+  async decode(blobOrBuffer, targetSr = SR) {
+    const buf = blobOrBuffer instanceof ArrayBuffer ? blobOrBuffer : await blobOrBuffer.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let audio;
+    try {
+      audio = await ctx.decodeAudioData(buf.slice(0));
+    } catch (e) {
+      throw new Error("Couldn't read that file as audio. Try WAV, MP3 or M4A.");
+    } finally {
+      ctx.close();
+    }
+    return Audio24.toMono(audio, targetSr);
+  },
+
+  async toMono(audio, targetSr) {
+    const len = Math.ceil(audio.duration * targetSr);
+    if (!len) throw new Error("That file contains no audio.");
+    const off = new OfflineAudioContext(1, len, targetSr);
+    const src = off.createBufferSource();
+    src.buffer = audio;
+    src.connect(off.destination); // downmixes to mono and resamples
+    src.start();
+    const out = await off.startRendering();
+    return out.getChannelData(0).slice();
+  },
+
+  resampleLinear(x, from, to) {
+    if (from === to) return x;
+    const n = Math.max(1, Math.round(x.length * to / from));
+    const out = new Float32Array(n);
+    const r = from / to;
+    for (let i = 0; i < n; i++) {
+      const p = i * r, j = Math.floor(p), f = p - j;
+      out[i] = (x[j] || 0) * (1 - f) + (x[j + 1] || 0) * f;
+    }
+    return out;
+  },
+
+  rms(x, a = 0, b = x.length) {
+    let s = 0;
+    for (let i = a; i < b; i++) s += x[i] * x[i];
+    return Math.sqrt(s / Math.max(1, b - a));
+  },
+
+  peak(x) {
+    let m = 0;
+    for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > m) m = v; }
+    return m;
+  },
+
+  trim(x, sr = SR, db = -42, pad = 0.08) {
+    const frame = Math.round(sr * 0.02);
+    const ref = Audio24.peak(x) || 1;
+    const thr = ref * Math.pow(10, db / 20);
+    let a = -1, b = -1;
+    for (let i = 0; i + frame <= x.length; i += frame) {
+      if (Audio24.rms(x, i, i + frame) > thr) { if (a < 0) a = i; b = i + frame; }
+    }
+    if (a < 0) return new Float32Array(0);
+    const p = Math.round(pad * sr);
+    return x.slice(Math.max(0, a - p), Math.min(x.length, b + p));
+  },
+
+  // Shorten long pauses inside a voice sample so more speech fits the reference window.
+  squeezePauses(x, sr = SR, maxPause = 0.4) {
+    const frame = Math.round(sr * 0.02);
+    const thr = (Audio24.peak(x) || 1) * Math.pow(10, -40 / 20);
+    const keep = [];
+    let silentRun = 0;
+    for (let i = 0; i < x.length; i += frame) {
+      const seg = x.subarray(i, Math.min(x.length, i + frame));
+      const silent = Audio24.rms(seg) < thr;
+      silentRun = silent ? silentRun + frame : 0;
+      if (!silent || silentRun <= maxPause * sr) keep.push(seg);
+    }
+    return Audio24.concat(keep, sr, 0);
+  },
+
+  normalize(x, targetDb = -20, peakDb = -1) {
+    if (!x.length) return x;
+    // loudness of the active part only
+    const frame = 480;
+    let sum = 0, n = 0;
+    const gate = (Audio24.peak(x) || 1) * Math.pow(10, -45 / 20);
+    for (let i = 0; i + frame <= x.length; i += frame) {
+      const r = Audio24.rms(x, i, i + frame);
+      if (r > gate) { sum += r * r; n++; }
+    }
+    const level = n ? Math.sqrt(sum / n) : Audio24.rms(x);
+    let g = level > 1e-6 ? Math.pow(10, targetDb / 20) / level : 1;
+    const out = new Float32Array(x.length);
+    const lim = Math.pow(10, peakDb / 20);
+    for (let i = 0; i < x.length; i++) {
+      let v = x[i] * g;
+      const a = Math.abs(v);
+      if (a > lim * 0.8) { // soft knee limiter
+        const k = lim * 0.8;
+        v = Math.sign(v) * (k + (lim - k) * Math.tanh((a - k) / (lim - k)));
+      }
+      out[i] = v;
+    }
+    return out;
+  },
+
+  silence(seconds, sr = SR) {
+    return new Float32Array(Math.max(0, Math.round(seconds * sr)));
+  },
+
+  concat(parts, sr = SR, xfadeMs = 10) {
+    parts = parts.filter(p => p && p.length);
+    const x = Math.round(sr * xfadeMs / 1000);
+    let total = 0;
+    for (const p of parts) total += p.length;
+    const out = new Float32Array(total);
+    let pos = 0;
+    for (let k = 0; k < parts.length; k++) {
+      const p = parts[k];
+      if (k && x && pos > x && p.length > x && out[pos - 1] !== 0 && p[0] !== 0) {
+        const start = pos - x;
+        for (let i = 0; i < x; i++) {
+          const f = i / x;
+          out[start + i] = out[start + i] * (1 - f) + p[i] * f;
+        }
+        out.set(p.subarray(x), pos);
+        pos += p.length - x;
+      } else {
+        out.set(p, pos);
+        pos += p.length;
+      }
+    }
+    return out.subarray(0, pos);
+  },
+
+  // WSOLA time stretch: rate > 1 = faster, pitch unchanged.
+  stretch(x, rate, sr = SR) {
+    if (Math.abs(rate - 1) < 0.01 || x.length < sr * 0.1) return x;
+    const N = Math.round(sr * 0.04), H = N >> 1, tol = Math.round(sr * 0.012);
+    const win = new Float32Array(N);
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    const outLen = Math.floor(x.length / rate) + N;
+    const out = new Float32Array(outLen), norm = new Float32Array(outLen);
+    let prev = 0; // input position of last copied frame
+    for (let o = 0; o + N < outLen; o += H) {
+      const nominal = Math.round(o * rate);
+      if (nominal + N + tol >= x.length) break;
+      let best = nominal;
+      if (o > 0) {
+        const nat = prev + H; // natural continuation
+        let bestScore = -Infinity;
+        for (let d = -tol; d <= tol; d += 2) {
+          const c = nominal + d;
+          if (c < 0 || c + N >= x.length) continue;
+          let s = 0;
+          for (let i = 0; i < N; i += 4) s += x[c + i] * x[nat + i];
+          if (s > bestScore) { bestScore = s; best = c; }
+        }
+      }
+      for (let i = 0; i < N; i++) { out[o + i] += x[best + i] * win[i]; norm[o + i] += win[i]; }
+      prev = best;
+    }
+    const n = Math.floor(x.length / rate);
+    const y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = norm[i] > 1e-3 ? out[i] / norm[i] : 0;
+    return y;
+  },
+
+  pitch(x, semitones, sr = SR) {
+    if (Math.abs(semitones) < 0.05) return x;
+    const f = Math.pow(2, semitones / 12);
+    const longer = Audio24.stretch(x, 1 / f, sr); // same pitch, f times longer
+    return Audio24.resampleLinear(longer, sr * f, sr); // squeeze back: pitch up by f
+  },
+
+  // Whisper: keep the vocal-tract shape (LPC envelope) but excite it with noise.
+  whisper(x, sr = SR) {
+    const N = Math.round(sr * 0.03), H = N >> 1, order = 24;
+    const win = new Float32Array(N);
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    const out = new Float32Array(x.length + N), norm = new Float32Array(x.length + N);
+    const frame = new Float64Array(N), r = new Float64Array(order + 1);
+    let seed = 1234567;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff * 2 - 1; };
+    for (let s = 0; s + N <= x.length; s += H) {
+      let e = 0;
+      for (let i = 0; i < N; i++) { frame[i] = x[s + i] * win[i]; e += frame[i] * frame[i]; }
+      for (let i = 0; i < N; i++) norm[s + i] += win[i] * win[i];
+      e = Math.sqrt(e / N);
+      if (e < 1e-4) continue;
+      for (let k = 0; k <= order; k++) { let acc = 0; for (let i = k; i < N; i++) acc += frame[i] * frame[i - k]; r[k] = acc; }
+      r[0] *= 1.0001;
+      // Levinson-Durbin
+      const a = new Float64Array(order + 1); a[0] = 1;
+      let err = r[0];
+      for (let i = 1; i <= order && err > 0; i++) {
+        let acc = r[i];
+        for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+        const k = -acc / err;
+        const tmp = a.slice();
+        for (let j = 1; j < i; j++) a[j] = tmp[j] + k * tmp[i - j];
+        a[i] = k;
+        err *= 1 - k * k;
+      }
+      const y = new Float64Array(N);
+      let ye = 0;
+      for (let i = 0; i < N; i++) {
+        let v = rnd();
+        for (let j = 1; j <= order; j++) if (i - j >= 0) v -= a[j] * y[i - j];
+        y[i] = v; ye += v * v;
+      }
+      const g = e / (Math.sqrt(ye / N) + 1e-9);
+      for (let i = 0; i < N; i++) out[s + i] += y[i] * g * win[i];
+    }
+    const res = new Float32Array(x.length);
+    let prevIn = 0, prevOut = 0;
+    const alpha = Math.exp(-2 * Math.PI * 300 / sr); // gentle high-pass
+    for (let i = 0; i < x.length; i++) {
+      const v = norm[i] > 1e-3 ? out[i] / norm[i] : 0;
+      const hp = alpha * (prevOut + v - prevIn);
+      prevIn = v; prevOut = hp;
+      res[i] = hp * 0.95 + x[i] * 0.04;
+    }
+    return Audio24.normalize(res, -24, -3);
+  },
+
+  drive(x, amount = 0.3) {
+    const g = 1 + 4 * amount, d = Math.tanh(g);
+    return x.map(v => Math.tanh(v * g) / d);
+  },
+
+  tremble(x, sr = SR, depth = 0.1) {
+    return x.map((v, i) => v * (1 - depth + depth * Math.sin(2 * Math.PI * 6 * i / sr)));
+  },
+
+  wav(x, sr = SR) {
+    const n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0, o = 44; i < n; i++, o += 2) { const s = Math.max(-1, Math.min(1, x[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+    return new Blob([buf], { type: "audio/wav" });
+  },
+
+  async fromWav(blob) {
+    // Fast path for our own 16-bit mono WAVs; anything else goes through the decoder.
+    const buf = await blob.arrayBuffer();
+    const v = new DataView(buf);
+    if (buf.byteLength > 44 && v.getUint32(0, false) === 0x52494646 && v.getUint16(22, true) === 1 && v.getUint16(34, true) === 16 && v.getUint32(36, false) === 0x64617461) {
+      const sr = v.getUint32(24, true), n = (buf.byteLength - 44) >> 1;
+      const x = new Float32Array(n);
+      for (let i = 0; i < n; i++) x[i] = v.getInt16(44 + i * 2, true) / 32768;
+      return sr === SR ? x : Audio24.resampleLinear(x, sr, SR);
+    }
+    return Audio24.decode(buf);
+  },
+
+  peaks(x, n = 600) {
+    const step = Math.max(1, Math.floor(x.length / n)), out = new Float32Array(n);
+    let mx = 0.01;
+    for (let i = 0; i < n; i++) {
+      let m = 0;
+      for (let j = i * step, e = Math.min(x.length, j + step); j < e; j += 3) { const a = Math.abs(x[j]); if (a > m) m = a; }
+      out[i] = m; if (m > mx) mx = m;
+    }
+    for (let i = 0; i < n; i++) out[i] /= mx;
+    return out;
+  },
+};
+
+// ---------------------------------------------------------------- exports: MP3, ZIP, subtitles
+const CDN = {
+  lame: "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js",
+};
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn't load the MP3 encoder - check your internet connection."));
+    document.head.append(s);
+  });
+}
+let lameReady = null;
+async function toMp3(samples, sr = Audio24.SR, kbps = 128) {
+  if (!window.lamejs) { lameReady = lameReady || loadScript(CDN.lame); await lameReady; }
+  const enc = new lamejs.Mp3Encoder(1, sr, kbps);
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+  const out = [];
+  for (let i = 0; i < pcm.length; i += 1152) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (b.length) out.push(new Uint8Array(b)); }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  return new Blob(out, { type: "audio/mpeg" });
+}
+
+// Minimal ZIP writer (stored, no compression - audio doesn't shrink anyway).
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+async function makeZip(files) { // files: [{name, data: Blob|string|Uint8Array}]
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const d = new Date(), dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const data = typeof f.data === "string" ? enc.encode(f.data) : f.data instanceof Uint8Array ? f.data : new Uint8Array(await f.data.arrayBuffer());
+    const name = enc.encode(f.name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+    central.push(c.buffer, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+}
+
+function srtTime(t) {
+  const ms = Math.max(0, Math.round(t * 1000));
+  const p = (n, w = 2) => String(n).padStart(w, "0");
+  return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;
+}
+const displayText = t => t.replace(/\[[^\[\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+// Long lines are split into readable cues (about 84 characters, 2 lines of 42).
+function srt(segments, withNames = false) {
+  const cues = [];
+  for (const s of segments) {
+    const text = displayText(s.text);
+    if (!text) continue;
+    const pieces = splitChunks(text, 84);
+    const total = pieces.reduce((a, p) => a + p.length, 0) || 1;
+    let t = s.start;
+    pieces.forEach((p, i) => {
+      const d = (s.end - s.start) * p.length / total;
+      const body = (withNames && i === 0 ? `${s.speaker.toUpperCase()}: ` : "") + p;
+      cues.push({ start: t, end: t + d, text: wrap42(body) });
+      t += d;
+    });
+  }
+  return cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join("\n");
+}
+function wrap42(s) {
+  if (s.length <= 42) return s;
+  const mid = Math.floor(s.length / 2);
+  let cut = s.lastIndexOf(" ", mid + 10);
+  if (cut < mid - 15) cut = s.indexOf(" ", mid);
+  return cut > 0 ? s.slice(0, cut) + "\n" + s.slice(cut + 1) : s;
+}
+
+// ---------------------------------------------------------------- engine client
+const MOCK = /[?&]mock\b/.test(location.search);
+const MODEL_INFO = {
+  expressive: { label: "Expressive", size: "about 1.5 GB", hint: "Clones voices with emotion control" },
+  turbo: { label: "Turbo", size: "about 0.6 GB", hint: "Faster, and does sounds like [laugh] [sigh]" },
+};
+
+const Engine = {
+  worker: null,
+  seq: 0,
+  pending: new Map(),
+  listeners: new Set(),
+  state: { phase: "idle", model: null, device: null, files: {}, message: "" }, // phase: idle|loading|ready|error
+  gpu: null,
+
+  emit() { for (const f of this.listeners) { try { f(this.state); } catch (e) { console.error(e); } } },
+  on(f) { this.listeners.add(f); f(this.state); return () => this.listeners.delete(f); },
+
+  start() {
+    if (this.worker) return;
+    if (MOCK) { this.worker = MockWorker(); }
+    else {
+      const src = document.getElementById("worker-src").textContent;
+      this.worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
+    }
+    this.worker.onmessage = e => this.onMessage(e.data);
+    this.worker.onerror = e => {
+      const msg = location.protocol === "file:" ? "The voice engine can't start from a file on your computer - open Parrot from its web link instead (see the setup steps)."
+        : (e && e.message) || "The voice engine stopped unexpectedly - usually the device ran out of memory. Close other tabs and try again.";
+      for (const p of this.pending.values()) p.reject(new Error(msg));
+      this.pending.clear();
+      this.worker = null;
+      Object.assign(this.state, { phase: "error", model: null, message: msg });
+      this.emit();
+    };
+  },
+
+  onMessage(m) {
+    if (m.type === "ready") return;
+    const p = this.pending.get(m.id);
+    if (m.type === "progress") {
+      if (m.stage === "download" && m.file) {
+        const f = this.state.files[m.file] || (this.state.files[m.file] = { loaded: 0, total: 0 });
+        if (m.total) f.total = m.total;
+        if (m.loaded != null) f.loaded = m.loaded;
+        if (m.status === "done" && f.total) f.loaded = f.total;
+      } else if (m.message) this.state.message = m.message;
+      this.emit();
+      if (p && p.onProgress) p.onProgress(m);
+      return;
+    }
+    if (!p) return;
+    this.pending.delete(m.id);
+    if (m.type === "result") p.resolve(m.data); else p.reject(new Error(m.error));
+  },
+
+  call(op, args = {}, transfer = [], onProgress = null) {
+    this.start();
+    const id = ++this.seq;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject, onProgress });
+      this.worker.postMessage({ id, op, ...args }, transfer);
+    });
+  },
+
+  progress() {
+    let loaded = 0, total = 0;
+    for (const f of Object.values(this.state.files)) { loaded += f.loaded || 0; total += f.total || 0; }
+    return { loaded, total, frac: total ? loaded / total : 0 };
+  },
+
+  async info() {
+    if (!this.gpu) { const r = await this.call("info"); this.gpu = r.gpu; }
+    return this.gpu;
+  },
+
+  async ensure(model) {
+    if (this.state.phase === "ready" && this.state.model === model) return;
+    Object.assign(this.state, { phase: "loading", model, files: {}, message: `Getting the ${MODEL_INFO[model].label} model ready...` });
+    this.emit();
+    try {
+      const r = await this.call("load", { model, device: store.get("device", "auto") });
+      Object.assign(this.state, { phase: "ready", model, device: r.device, modelId: r.modelId, dtype: r.dtype, message: "" });
+      this.gpu = r.gpu || this.gpu;
+      store.set("downloaded." + model, true);
+      this.emit();
+    } catch (e) {
+      Object.assign(this.state, { phase: "error", message: e.message });
+      this.emit();
+      throw e;
+    }
+  },
+
+  cacheKey(voiceKey) { return `${this.state.modelId}|${this.state.dtype}|${voiceKey}`; },
+
+  // Make sure the worker has speaker tensors for this voice (computed once, then kept in IndexedDB).
+  async prepareVoice(voiceKey, getSamples) {
+    if (await this.call("hasSpeaker", { model: this.state.model, voiceKey })) return;
+    const ck = this.cacheKey(voiceKey);
+    const cached = await DB.get("speakers", ck).catch(() => null);
+    if (cached) { await this.call("setSpeaker", { model: this.state.model, voiceKey, tensors: cached }); return; }
+    const samples = await getSamples();
+    const tensors = await this.call("embed", { model: this.state.model, voiceKey, samples }, [samples.buffer]);
+    await DB.put("speakers", ck, tensors).catch(() => {});
+  },
+
+  generate(voiceKey, text, exaggeration) {
+    return this.call("generate", { model: this.state.model, voiceKey, text, exaggeration });
+  },
+  cancel() { if (this.worker) this.worker.postMessage({ id: 0, op: "cancel" }); },
+};
+
+// Test/demo stand-in: behaves like the worker but makes tones instead of speech.
+function MockWorker() {
+  const w = { onmessage: null, onerror: null };
+  let loaded = null;
+  const reply = (m) => setTimeout(() => w.onmessage && w.onmessage({ data: m }), 0);
+  w.postMessage = async (m) => {
+    const { id, op } = m;
+    const ok = data => reply({ id, type: "result", data });
+    if (op === "info") return ok({ gpu: { webgpu: true, fp16: true, adapter: "Mock GPU" }, loaded });
+    if (op === "load") {
+      if (loaded === m.model) return ok({ key: m.model, device: "webgpu", modelId: "mock/" + m.model, dtype: "q4f16" });
+      const files = ["onnx/embed_tokens.onnx", "onnx/speech_encoder.onnx", "onnx/language_model_q4f16.onnx", "onnx/conditional_decoder.onnx"];
+      for (let s = 0; s <= 10; s++) {
+        await new Promise(r => setTimeout(r, 60));
+        files.forEach((f, i) => reply({ id, type: "progress", stage: "download", status: s === 10 ? "done" : "progress", file: f, loaded: s * 3e7 * (i + 1), total: 3e8 * (i + 1) }));
+      }
+      loaded = m.model;
+      return ok({ key: m.model, device: "webgpu", modelId: "mock/" + m.model, dtype: "q4f16" });
+    }
+    if (op === "hasSpeaker") return ok(false);
+    if (op === "embed" || op === "setSpeaker") return ok({ speaker_embeddings: { type: "float32", data: new Float32Array(4), dims: [1, 4] } });
+    if (op === "defaultVoice") return ok(await Audio24.wav(babble("default voice sample text here", 150)).arrayBuffer());
+    if (op === "generate") {
+      await new Promise(r => setTimeout(r, 120));
+      const x = babble(m.text, m.model === "turbo" ? 190 : 140 + 30 * (m.exaggeration - 0.5));
+      return reply({ id, type: "result", data: x });
+    }
+    return ok(true);
+  };
+  w.terminate = () => {};
+  return w;
+}
+function babble(text, f0 = 150) {
+  const sr = Audio24.SR, words = Math.max(1, stripSounds(text).split(/\s+/).length), parts = [];
+  let seed = text.length * 7 + 1;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let w = 0; w < words; w++) {
+    const n = Math.round(sr * (0.16 + rnd() * 0.14)), x = new Float32Array(n);
+    let ph = 0;
+    const f = f0 * (0.85 + rnd() * 0.35);
+    for (let i = 0; i < n; i++) {
+      ph += 2 * Math.PI * f * (1 + 0.05 * Math.sin(2 * Math.PI * 3 * i / sr)) / sr;
+      let v = 0; for (let k = 1; k < 6; k++) v += Math.sin(k * ph) / k;
+      x[i] = v * 0.25 * Math.sin(Math.PI * i / n);
+    }
+    parts.push(x, new Float32Array(Math.round(sr * 0.05)));
+  }
+  return Audio24.concat(parts, sr, 0);
+}
+
+// ---------------------------------------------------------------- voices
+const Voices = {
+  list: [],
+  async load() {
+    this.list = (await DB.all("voices")).sort((a, b) => b.created - a.created);
+    return this.list;
+  },
+  get(id) { return this.list.find(v => v.id === id); },
+  // Clean up clips into one reference: mono 24 kHz, trimmed, pauses shortened, level-matched, max 20 s.
+  async prepare(blobs, minSeconds = 5) {
+    const parts = [];
+    for (const b of blobs) {
+      let x = b instanceof Float32Array ? b : await Audio24.decode(b);
+      x = Audio24.trim(x);
+      if (x.length) parts.push(Audio24.squeezePauses(x));
+    }
+    if (!parts.length) throw new Error("No speech found in that audio.");
+    let y = Audio24.concat(parts.flatMap((p, i) => i ? [Audio24.silence(0.3), p] : [p]), Audio24.SR, 0);
+    const secs = y.length / Audio24.SR;
+    if (secs < minSeconds) throw new Error(`Only ${secs.toFixed(1)} s of speech found - please give at least ${minSeconds} seconds (10-20 s of clear talking works best).`);
+    y = y.slice(0, 20 * Audio24.SR);
+    return Audio24.normalize(y, -20);
+  },
+  async create(name, blobs, desc = "") {
+    const y = await this.prepare(blobs);
+    const id = uid();
+    const sampleKey = "voice:" + id + ":main:" + Date.now();
+    await DB.put("blobs", sampleKey, Audio24.wav(y));
+    const v = { id, name: (name || "Untitled voice").slice(0, 60), desc: desc.slice(0, 300), created: Date.now(), duration: +(y.length / Audio24.SR).toFixed(1), samples: { main: sampleKey } };
+    await DB.put("voices", id, v);
+    await this.load();
+    return v;
+  },
+  async addEmotion(id, emotion, blobs) {
+    const v = this.get(id);
+    const y = await this.prepare(blobs, 3);
+    const key = `voice:${id}:${emotion}:${Date.now()}`;
+    await DB.put("blobs", key, Audio24.wav(y));
+    if (v.samples[emotion]) await DB.del("blobs", v.samples[emotion]);
+    v.samples[emotion] = key;
+    await DB.put("voices", id, v);
+    await this.load();
+  },
+  async removeEmotion(id, emotion) {
+    const v = this.get(id);
+    if (!v || emotion === "main") return;
+    if (v.samples[emotion]) await DB.del("blobs", v.samples[emotion]);
+    delete v.samples[emotion];
+    await DB.put("voices", id, v);
+    await this.load();
+  },
+  async update(id, patch) {
+    const v = this.get(id);
+    Object.assign(v, patch);
+    await DB.put("voices", id, v);
+    await this.load();
+  },
+  async remove(id) {
+    const v = this.get(id);
+    if (!v) return;
+    for (const k of Object.values(v.samples)) await DB.del("blobs", k);
+    await DB.del("voices", id);
+    for (const k of await DB.keys("speakers").catch(() => [])) if (String(k).includes("|" + id + ":")) await DB.del("speakers", k);
+    await this.load();
+  },
+  sampleBlob(id, emotion = "main") {
+    const v = this.get(id);
+    const key = v && v.samples[emotion];
+    return key ? DB.get("blobs", key) : Promise.resolve(null);
+  },
+};
+
+// ---------------------------------------------------------------- rendering speech
+// req: {text, voiceId, model: auto|expressive|turbo, emotion, strength, speed, pitch}
+function pickModel(req, items) {
+  if (req.model === "turbo" || req.model === "expressive") return req.model;
+  return hasSoundTags(items) ? "turbo" : "expressive";
+}
+
+async function renderSpeech(req, job) {
+  const text = (req.text || "").trim();
+  if (!text) throw new Error("Type something for the voice to say.");
+  const { items, warnings } = parseScript(text, req.emotion || "neutral");
+  if (!items.some(i => i.type === "speech")) throw new Error("There's nothing to say - only tags were found.");
+  const model = pickModel(req, items);
+  const voice = req.voiceId && req.voiceId !== "default" ? Voices.get(req.voiceId) : null;
+  if (req.voiceId && req.voiceId !== "default" && !voice) throw new Error("That voice was deleted - pick another one.");
+  if (model === "expressive" && hasSoundTags(items)) warnings.push("Sound tags like [laugh] need the Turbo model - they were skipped. Set Model to Auto or Turbo.");
+  if (model === "turbo" && items.some(i => i.type === "speech" && i.emotion !== "neutral")) warnings.push("Turbo can't change emotion intensity itself, so Parrot styled the delivery instead. Use Expressive for stronger emotion.");
+
+  job.update(0.02, "Loading the voice model...");
+  await Engine.ensure(model);
+  job.check();
+
+  // Which reference clip each item uses (an emotion sample beats the main one).
+  const refFor = it => {
+    if (!voice) return "default";
+    return voice.samples[it.emotion] && it.emotion !== "neutral" ? `${voice.id}:${it.emotion}:${voice.samples[it.emotion]}` : `${voice.id}:main:${voice.samples.main}`;
+  };
+  const samplesFor = async key => {
+    if (key === "default") return (await Audio24.decode(await Engine.call("defaultVoice", { model }))).slice(0, 15 * Audio24.SR);
+    const [, emotion] = key.split(":");
+    const blob = await Voices.sampleBlob(voice.id, emotion);
+    let x = await Audio24.fromWav(blob);
+    if (x.length < 5.5 * Audio24.SR) { // short clips: repeat to give the encoder enough
+      const reps = Math.ceil((6 * Audio24.SR) / (x.length + 1));
+      x = Audio24.concat(Array.from({ length: reps }, (_, i) => i ? [Audio24.silence(0.25), x] : [x]).flat(), Audio24.SR, 0);
+    }
+    return x.slice(0, 15 * Audio24.SR);
+  };
+
+  const plan = [];
+  let chunkCount = 0;
+  for (const it of items) {
+    if (it.type === "pause") { plan.push({ pause: it.seconds }); continue; }
+    const p = preset(it.emotion, req.strength ?? 1);
+    let say = model === "turbo" ? it.text : stripSounds(it.text);
+    if (!say) continue;
+    if (stripSounds(say)) say = emphasize(say, p.punct);
+    const chunks = splitChunks(say, 150);
+    chunkCount += chunks.length;
+    plan.push({ preset: p, chunks, ref: refFor(it) });
+  }
+  if (!chunkCount) throw new Error("Nothing to say - if your text is only sound tags like [laugh], use the Turbo model.");
+
+  const sr = Audio24.SR, out = [];
+  let done = 0;
+  for (const step of plan) {
+    if (step.pause != null) { out.push(Audio24.silence(step.pause)); continue; }
+    job.update(0.05 + 0.85 * done / chunkCount, "Preparing the voice...");
+    await Engine.prepareVoice(step.ref, () => samplesFor(step.ref));
+    const segs = [];
+    for (const c of step.chunks) {
+      job.check();
+      job.update(0.05 + 0.85 * done / chunkCount, chunkCount > 1 ? `Speaking part ${done + 1} of ${chunkCount}` : "Speaking...");
+      const x = await Engine.generate(step.ref, puncNorm(c), step.preset.exag);
+      job.check();
+      segs.push(Audio24.trim(x, sr, -45, 0.05), Audio24.silence(0.12));
+      done++;
+    }
+    let y = Audio24.concat(segs.slice(0, -1), sr);
+    const p = step.preset;
+    y = Audio24.stretch(y, p.rate);
+    y = Audio24.pitch(y, p.pitch);
+    for (const fx of p.fx) {
+      if (fx === "whisper") y = Audio24.whisper(y);
+      if (fx === "drive") y = Audio24.drive(y, 0.25 * Math.max(0.5, p.s));
+      if (fx === "tremble") y = Audio24.tremble(y, sr, 0.1 * Math.max(0.5, p.s));
+    }
+    out.push(y, Audio24.silence(0.06));
+  }
+  let y = Audio24.concat(out, sr);
+  if (Audio24.peak(y) < 1e-4) throw new Error("Nothing was spoken - try different text.");
+  job.update(0.93, "Finishing touches");
+  y = Audio24.stretch(y, +req.speed || 1);
+  y = Audio24.pitch(y, +req.pitch || 0);
+  y = Audio24.trim(y, sr, -48, 0.12);
+  y = Audio24.normalize(y, -18);
+  return { samples: y, model, warnings, voiceName: voice ? voice.name : "Default voice" };
+}
+
+// ---------------------------------------------------------------- job runner (one at a time)
+const Jobs = {
+  chain: Promise.resolve(),
+  active: null,
+  run(title, fn) {
+    const job = makeJob(title);
+    const p = this.chain.then(async () => {
+      if (job.cancelled) throw new Error("Cancelled");
+      this.active = job;
+      job.start();
+      Engine.emit();
+      try { const r = await fn(job); job.finish(); return r; }
+      catch (e) { job.fail(e); throw e; }
+      finally { this.active = null; Engine.emit(); }
+    });
+    this.chain = p.catch(() => {});
+    return p;
+  },
+};
+function makeJob(title) {
+  const card = el("div", { class: "job" });
+  const msg = el("div", { class: "job-msg" }, "Waiting...");
+  const detail = el("div", { class: "job-detail" });
+  const bar = el("div", { class: "bar indeterminate" }, el("div"));
+  const x = el("button", { class: "icon-btn sm", title: "Cancel" }, ic("x"));
+  card.append(el("div", { class: "job-top" }, el("div", { class: "job-title" }, title), x), msg, bar, detail);
+  $("#jobs").append(card);
+  const job = {
+    cancelled: false, frac: 0, t0: 0,
+    start() { this.t0 = performance.now(); msg.textContent = "Starting..."; const off = Engine.on(() => { if (Jobs.active === job) job.update(null, null); }); unsub = () => { off(); unsub = () => {}; }; },
+    update(f, m) {
+      if (f != null) { this.frac = Math.max(this.frac, f); bar.classList.remove("indeterminate"); bar.firstChild.style.width = Math.round(this.frac * 100) + "%"; }
+      if (m) msg.textContent = m;
+      const dl = Engine.state.phase === "loading" ? Engine.progress() : null;
+      detail.textContent = dl && dl.total ? `Downloading model: ${fmtBytes(dl.loaded)} of ${fmtBytes(dl.total)} (first time only)` : "";
+    },
+    check() { if (this.cancelled) throw new Error("Cancelled"); },
+    finish() { unsub(); bar.classList.remove("indeterminate"); bar.firstChild.style.width = "100%"; msg.textContent = `Done in ${((performance.now() - this.t0) / 1000).toFixed(1)}s`; detail.textContent = ""; setTimeout(() => card.remove(), 1800); },
+    fail(e) {
+      unsub();
+      if (this.cancelled || /Cancelled/.test(e.message)) { msg.textContent = "Cancelled"; setTimeout(() => card.remove(), 1200); return; }
+      card.classList.add("error"); msg.textContent = e.message; detail.textContent = ""; x.title = "Dismiss";
+    },
+  };
+  let unsub = () => {};
+  x.addEventListener("click", () => {
+    if (card.classList.contains("error") || job.cancelled) { card.remove(); unsub(); return; }
+    job.cancelled = true; msg.textContent = "Cancelling..."; Engine.cancel();
+    if (Jobs.active !== job) setTimeout(() => card.remove(), 800);
+  });
+  return job;
+}
+
+// ---------------------------------------------------------------- Script Studio: multi-voice scenes, stored in this browser
+const ScriptStudio = (() => {
+  const SC = { list: [], script: null, timer: 0, running: false, genId: null, inited: false, mix: null, mixUrl: null };
+  const audioEl = new Audio();
+  let raf = 0;
+  const STATUS_TEXT = { ready: "Ready", empty: "Not generated", changed: "Edited", generating: "Generating...", pause: "Pause", blank: "Empty" };
+  const PALETTE = ["#0d9467", "#7048e8", "#d9480f", "#1971c2", "#c2255c", "#5c940d", "#e67700", "#0b7285", "#862e9c", "#495057"];
+  const EXAMPLE = `# A short example scene - pick voices in the Cast panel
+NARRATOR: The stadium lights flickered on, one by one.
+COACH (excited): Alright team, this is it. Bottom of the ninth!
+SAM: [sigh] Coach, I struck out three times today.
+COACH: [chuckle] And you're gonna hit a home run now. I can feel it.
+[pause 1s]
+SAM (scared): What if I don't?
+COACH (calm): Then we come back tomorrow. Now get up there.
+NARRATOR: Sam stepped up to the plate... [pause 1s] and swung.`;
+
+  const sc = () => SC.script;
+  const castOf = name => (sc().cast || []).find(c => c.name.toLowerCase() === (name || "").toLowerCase());
+  const colorOf = name => (castOf(name) || {}).color || "var(--line)";
+  const blobKey = (sid, lid) => `line:${sid}:${lid}`;
+
+  // ---------------------------------------------------------------- line state
+  function lineReq(l) {
+    const c = castOf(l.speaker) || {};
+    return { text: l.text, voiceId: c.voice_id || "default", model: sc().settings.model || "auto", emotion: l.emotion || c.emotion || "neutral", strength: c.strength ?? 1, speed: c.speed ?? 1, pitch: c.pitch ?? 0 };
+  }
+  function lineSig(l) {
+    const r = lineReq(l), v = Voices.get(r.voiceId);
+    return hash(JSON.stringify([r, v ? [v.samples.main, v.samples[r.emotion] || null] : null, l.takeNo || 0]));
+  }
+  function pauseOnly(text) {
+    const { items } = parseScript(text);
+    if (items.some(i => i.type === "speech")) return null;
+    return items.reduce((a, i) => a + (i.seconds || 0), 0);
+  }
+  function statusOf(l) {
+    if (!l.text.trim()) return "blank";
+    if (pauseOnly(l.text) !== null) return "pause";
+    if (!l.take) return "empty";
+    return l.take.sig === lineSig(l) ? "ready" : "changed";
+  }
+  function counts() {
+    const s = sc(), st = s.lines.map(statusOf);
+    const speak = st.filter(x => x !== "blank" && x !== "pause").length;
+    return { total: s.lines.filter(l => l.text.trim()).length, speak, ready: st.filter(x => x === "ready").length, need: st.filter(x => x === "empty" || x === "changed").length };
+  }
+
+  // ---------------------------------------------------------------- layout & mix
+  function layout() { // positions from stored durations - no decoding needed
+    const s = sc(), gap = s.settings.gap ?? 0.35, segs = [];
+    let t = 0, complete = true;
+    s.lines.forEach((l, index) => {
+      const st = statusOf(l);
+      if (st === "blank") return;
+      if (st === "pause") { t += pauseOnly(l.text); return; }
+      if (!l.take) { complete = false; return; }
+      if (st !== "ready") complete = false;
+      segs.push({ line_id: l.id, index, speaker: l.speaker, text: l.text, start: t, end: t + l.take.duration });
+      t += l.take.duration + (l.pause ?? gap);
+    });
+    const last = segs[segs.length - 1];
+    return { segments: segs, duration: last ? last.end + 0.3 : 0, complete };
+  }
+  function mixKey() { const L = layout(); return hash(JSON.stringify([L.segments.map(x => [x.line_id, x.start]), sc().lines.map(l => l.take && l.take.sig)])); }
+  async function buildMix() {
+    const key = mixKey();
+    if (SC.mix && SC.mix.key === key && SC.mix.sid === sc().id) return SC.mix;
+    const L = layout(), sr = Audio24.SR;
+    const out = new Float32Array(Math.ceil(L.duration * sr) + 1);
+    const perLine = new Map();
+    for (const seg of L.segments) {
+      const blob = await DB.get("blobs", blobKey(sc().id, seg.line_id));
+      if (!blob) continue;
+      const x = await Audio24.fromWav(blob);
+      perLine.set(seg.line_id, x);
+      out.set(x.subarray(0, Math.max(0, out.length - Math.round(seg.start * sr))), Math.round(seg.start * sr));
+    }
+    if (SC.mixUrl) URL.revokeObjectURL(SC.mixUrl);
+    const wav = Audio24.wav(out);
+    SC.mixUrl = URL.createObjectURL(wav);
+    SC.mix = { key, sid: sc().id, samples: out, wav, layout: L, perLine };
+    return SC.mix;
+  }
+
+  // ---------------------------------------------------------------- persistence
+  function scheduleSave() { clearTimeout(SC.timer); SC.timer = setTimeout(flushSave, 400); afterEdit(); }
+  async function flushSave() {
+    clearTimeout(SC.timer);
+    const s = sc(); if (!s) return;
+    s.updated = Date.now();
+    try { await DB.put("scripts", s.id, JSON.parse(JSON.stringify(s))); } catch (e) { toast("Couldn't save the script: " + e.message, "error"); }
+    const item = SC.list.find(x => x.id === s.id);
+    if (item) { const changed = item.title !== s.title || item.lines !== s.lines.length; item.title = s.title; item.lines = s.lines.length; if (changed) renderPicker(); }
+  }
+  function afterEdit() { refreshStatuses(); renderTimeline(); renderStats(); }
+
+  async function loadList() {
+    const all = await DB.all("scripts").catch(() => []);
+    SC.list = all.sort((a, b) => b.updated - a.updated).map(s => ({ id: s.id, title: s.title, lines: s.lines.length }));
+    renderPicker();
+  }
+  function renderPicker() {
+    const p = $("#scriptPicker");
+    p.replaceChildren(...SC.list.map(x => el("option", { value: x.id }, `${x.title} (${x.lines} lines)`)));
+    p.hidden = !SC.list.length;
+    if (sc()) p.value = sc().id;
+    $("#scriptsEmpty").hidden = SC.list.length > 0;
+    $("#scriptEditor").hidden = !SC.list.length || !sc();
+  }
+  async function open(id) {
+    await flushSave();
+    stopPlayback();
+    const s = await DB.get("scripts", id);
+    if (!s) return toast("That script is gone.", "error");
+    SC.script = s;
+    store.set("scriptId", id);
+    renderAll(); renderPicker();
+  }
+  async function create(withLine = true) {
+    await flushSave();
+    const s = { id: uid(), title: `Script ${SC.list.length + 1}`, created: Date.now(), updated: Date.now(), settings: { model: "auto", gap: 0.35 }, cast: [], lines: [] };
+    SC.script = s;
+    addCast("Narrator");
+    if (withLine) s.lines.push({ id: uid(), speaker: "Narrator", text: "", emotion: "", pause: null });
+    await DB.put("scripts", s.id, s);
+    await loadList();
+    await open(s.id);
+    const t = $(".ln-text"); if (t) t.focus();
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function renderAll() {
+    const s = sc();
+    $("#scTitle").value = s.title;
+    $("#scModel").value = s.settings.model || "auto";
+    setSlider($("#scGap"), s.settings.gap ?? 0.35);
+    renderCast(); renderLines(); renderTimeline(); renderStats();
+  }
+  function renderStats() {
+    const s = sc(); if (!s) return;
+    const c = counts(), L = layout();
+    $("#scStats").textContent = `${c.ready} of ${c.speak} lines ready · ${s.cast.length} character${s.cast.length === 1 ? "" : "s"}${L.duration ? " · " + fmtTime(L.duration) : ""}`;
+    const btn = $("#scGenerate");
+    btn.disabled = SC.running || !c.need;
+    btn.replaceChildren(ic("sparkles"), SC.running ? "Generating..." : c.need ? `Generate ${c.need === c.speak ? "all" : c.need} line${c.need === 1 ? "" : "s"}` : c.speak ? "Up to date" : "Generate all");
+    const ok = c.speak > 0 && !c.need;
+    $("#scExports").classList.toggle("disabled", !ok);
+    $$("#scExports button").forEach(b => { b.disabled = !ok; });
+  }
+  function voiceOptions() { return [el("option", { value: "default" }, "Default voice (built-in)"), ...Voices.list.map(v => el("option", { value: v.id }, v.name))]; }
+  function renderCast() {
+    const s = sc();
+    $("#scCast").replaceChildren(...s.cast.map(c => {
+      const used = s.lines.some(l => l.speaker.toLowerCase() === c.name.toLowerCase());
+      const name = el("input", { type: "text", value: c.name, maxlength: "40", title: "Character name" });
+      name.addEventListener("change", () => renameCast(c, name.value));
+      const color = el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#0d9467", title: "Timeline color" });
+      color.addEventListener("input", () => { c.color = color.value; recolor(); scheduleSave(); });
+      const voice = el("select", { class: "full", title: "Voice" }, ...voiceOptions());
+      voice.value = Voices.get(c.voice_id) ? c.voice_id : "default";
+      voice.addEventListener("change", () => { c.voice_id = voice.value; scheduleSave(); renderTimeline(); });
+      const emo = el("select", { title: "Default emotion" }, ...EMO_LIST.map(e => el("option", { value: e }, `${EMO_EMOJI[e]} ${cap(e)}`)));
+      emo.value = c.emotion || "neutral";
+      emo.addEventListener("change", () => { c.emotion = emo.value; scheduleSave(); });
+      const num = (key, label, min, max, step) => {
+        const i = el("input", { type: "number", min, max, step, value: c[key] ?? (key === "pitch" ? 0 : 1) });
+        i.addEventListener("change", () => { c[key] = Math.min(max, Math.max(min, +i.value || 0)); i.value = c[key]; scheduleSave(); });
+        return el("label", {}, label, i);
+      };
+      return el("div", { class: "cast-item", style: `--c:${c.color}` },
+        el("div", { class: "cast-top" }, color, name,
+          el("button", { class: "icon-btn sm", title: "Hear this voice", onclick: async () => Voices.get(c.voice_id) ? playBlob(await Voices.sampleBlob(c.voice_id)) : toast("The built-in voice has no sample here.") }, ic("play")),
+          el("button", { class: "icon-btn sm", title: used ? "Remove their lines first" : "Remove character", onclick: () => removeCast(c) }, ic("x"))),
+        el("div", { class: "cast-grid" }, voice, emo),
+        el("div", { class: "cast-adv" }, num("strength", "Emotion", 0, 2, 0.1), num("speed", "Speed", 0.6, 1.6, 0.05), num("pitch", "Pitch", -6, 6, 0.5)));
+    }));
+  }
+  function renameCast(c, newName) {
+    newName = newName.trim().slice(0, 40);
+    if (!newName || newName === c.name) return renderCast();
+    if (castOf(newName) && castOf(newName) !== c) { toast("There's already a character with that name."); return renderCast(); }
+    for (const l of sc().lines) if (l.speaker.toLowerCase() === c.name.toLowerCase()) l.speaker = newName;
+    c.name = newName;
+    renderCast(); refreshSpeakerSelects(); scheduleSave();
+  }
+  function removeCast(c) {
+    if (sc().lines.some(l => l.speaker.toLowerCase() === c.name.toLowerCase())) return toast(`${c.name} still has lines - change or delete those first.`);
+    sc().cast = sc().cast.filter(x => x !== c);
+    renderCast(); refreshSpeakerSelects(); scheduleSave();
+  }
+  function addCast(name) {
+    const s = sc();
+    let nm = name || `Character ${s.cast.length + 1}`, n = 2;
+    while (castOf(nm)) nm = `${name || "Character"} ${n++}`;
+    const low = nm.toLowerCase();
+    const match = Voices.list.find(v => v.name.toLowerCase() === low) || Voices.list.find(v => v.name.toLowerCase().split(/\s+/)[0] === low.split(/\s+/)[0]);
+    const c = { name: nm, voice_id: match ? match.id : "default", color: PALETTE[s.cast.length % PALETTE.length], emotion: "neutral", strength: 1, speed: 1, pitch: 0 };
+    s.cast.push(c);
+    return c;
+  }
+  function recolor() {
+    $$(".line").forEach(row => { const l = sc().lines.find(x => x.id === row.dataset.id); if (l) row.style.setProperty("--c", colorOf(l.speaker)); });
+    $$(".cast-item").forEach((it, i) => it.style.setProperty("--c", sc().cast[i] ? sc().cast[i].color : ""));
+    renderTimeline();
+  }
+  function autosize(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+  function speakerSelect(l) {
+    const sel = el("select", { title: "Who says this line" }, ...sc().cast.map(c => el("option", { value: c.name }, c.name)), el("option", { value: "__new" }, "+ New character..."));
+    sel.value = castOf(l.speaker) ? castOf(l.speaker).name : l.speaker;
+    sel.addEventListener("change", () => {
+      const row = sel.closest(".line");
+      if (sel.value === "__new") {
+        const nm = (prompt("New character's name") || "").trim();
+        if (!nm) { sel.value = l.speaker; return; }
+        l.speaker = (castOf(nm) || addCast(nm)).name;
+        renderCast(); refreshSpeakerSelects();
+      } else l.speaker = sel.value;
+      if (row) row.style.setProperty("--c", colorOf(l.speaker));
+      scheduleSave();
+    });
+    return sel;
+  }
+  function refreshSpeakerSelects() {
+    for (const row of $$(".line")) {
+      const l = sc().lines.find(x => x.id === row.dataset.id);
+      if (!l) continue;
+      $(".ln-speaker select", row).replaceWith(speakerSelect(l));
+      row.style.setProperty("--c", colorOf(l.speaker));
+    }
+  }
+  function lineRow(l, i) {
+    const text = el("textarea", { class: "ln-text", rows: "1", placeholder: "What do they say? Tags like [laugh] or [angry] work here." });
+    text.value = l.text;
+    text.addEventListener("input", () => { l.text = text.value; autosize(text); scheduleSave(); });
+    text.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); generate([l.id], statusOf(l) === "ready"); }
+      if (e.altKey && e.key === "Enter") { e.preventDefault(); insertAfter(sc().lines.indexOf(l)); }
+    });
+    requestAnimationFrame(() => autosize(text));
+    const status = el("span", { class: "status" });
+    const play = el("button", { class: "icon-btn sm", title: "Play this line", onclick: () => playLine(l) }, ic("play"));
+    const retake = el("button", { class: "icon-btn sm", title: "Generate / new take of this line", onclick: () => generate([l.id], statusOf(l) === "ready") }, ic("reuse"));
+    const emo = el("select", { title: "Emotion for this line" }, el("option", { value: "" }, "Character's emotion"), ...EMO_LIST.map(e => el("option", { value: e }, `${EMO_EMOJI[e]} ${cap(e)}`)));
+    emo.value = l.emotion || "";
+    emo.addEventListener("change", () => { l.emotion = emo.value; scheduleSave(); });
+    const pause = el("input", { type: "number", min: "0", max: "30", step: "0.05", placeholder: String(sc().settings.gap ?? 0.35), title: "Silence after this line (seconds)" });
+    pause.value = l.pause ?? "";
+    pause.addEventListener("change", () => { l.pause = pause.value === "" ? null : Math.max(0, +pause.value); scheduleSave(); });
+    const mini = (n, title, fn) => el("button", { class: "mini", title, onclick: fn }, ic(n));
+    const row = el("div", { class: "line", "data-id": l.id, style: `--c:${colorOf(l.speaker)}` },
+      el("div", { class: "ln-num" }, String(i + 1)),
+      el("div", { class: "ln-speaker" }, speakerSelect(l)),
+      text,
+      el("div", { class: "ln-side" }, status, el("div", { class: "ln-btns" }, play, retake)),
+      el("div", { class: "ln-meta" },
+        el("label", {}, "Emotion", emo),
+        el("label", {}, "Pause after", pause, "s"),
+        el("span", { class: "spacer" }),
+        mini("up", "Move up", () => move(l, -1)), mini("down", "Move down", () => move(l, 1)),
+        mini("insert", "Add a line below (Alt+Enter)", () => insertAfter(sc().lines.indexOf(l))), mini("trash", "Delete line", () => removeLine(l))));
+    row._status = status; row._play = play; row._retake = retake;
+    return row;
+  }
+  function renderLines() { $("#scLines").replaceChildren(...sc().lines.map(lineRow)); refreshStatuses(); }
+  function refreshStatuses() {
+    const s = sc(); if (!s) return;
+    s.lines.forEach((l, i) => {
+      const row = $(`.line[data-id="${l.id}"]`);
+      if (!row) return;
+      const st = SC.genId === l.id ? "generating" : statusOf(l);
+      row._status.className = "status " + st;
+      row._status.textContent = STATUS_TEXT[st] || st;
+      row._play.disabled = !l.take;
+      row._retake.title = st === "ready" ? "New take of this line" : "Generate this line";
+      row.classList.toggle("generating", st === "generating");
+      row.classList.toggle("is-pause", st === "pause");
+      row.classList.toggle("is-blank", st === "blank");
+      $(".ln-num", row).textContent = String(i + 1);
+    });
+  }
+  function move(l, d) {
+    const L = sc().lines, i = L.indexOf(l), j = i + d;
+    if (j < 0 || j >= L.length) return;
+    [L[i], L[j]] = [L[j], L[i]];
+    renderLines(); scheduleSave();
+  }
+  function insertAfter(i) {
+    const L = sc().lines, prev = L[i], before = L[i - 1];
+    const speaker = prev ? (before && before.speaker !== prev.speaker ? before.speaker : (sc().cast.find(c => c.name !== prev.speaker) || castOf(prev.speaker) || addCast("Narrator")).name) : (sc().cast[0] || addCast("Narrator")).name;
+    L.splice(i + 1, 0, { id: uid(), speaker, text: "", emotion: "", pause: null });
+    renderLines(); scheduleSave();
+    const rows = $$(".ln-text"); if (rows[i + 1]) rows[i + 1].focus();
+  }
+  async function removeLine(l) {
+    const i = sc().lines.indexOf(l);
+    if (l.text.trim() && !confirm(`Delete line ${i + 1}?`)) return;
+    sc().lines.splice(i, 1);
+    DB.del("blobs", blobKey(sc().id, l.id)).catch(() => {});
+    renderLines(); scheduleSave();
+  }
+
+  // ---------------------------------------------------------------- timeline / playback
+  function renderTimeline() {
+    const s = sc(); if (!s) return;
+    const tl = $("#scTimeline"), L = layout();
+    $$(".tl-seg", tl).forEach(x => x.remove());
+    $("#scTlEmpty").hidden = L.segments.length > 0;
+    tl.classList.toggle("stale", L.segments.length > 0 && !L.complete);
+    tl.title = L.segments.length ? (L.complete ? "Click to jump" : "Some lines aren't generated yet") : "";
+    for (const seg of L.segments) {
+      tl.insertBefore(el("div", {
+        class: "tl-seg", "data-line": seg.line_id, title: `${seg.index + 1}. ${seg.speaker}: ${displayText(seg.text)}`,
+        style: `left:${(seg.start / L.duration) * 100}%;width:${Math.max(0.3, ((seg.end - seg.start) / L.duration) * 100)}%;background:${colorOf(seg.speaker)}`,
+      }), $("#scPlayhead"));
+    }
+    $("#scLegend").replaceChildren(...s.cast.map(c => el("span", {}, el("i", { class: "dotc", style: `background:${c.color}` }), c.name,
+      el("small", { class: "muted" }, (Voices.get(c.voice_id) || { name: "default voice" }).name))));
+    $("#scTime").textContent = `${fmtTime(audioEl.currentTime || 0)} / ${fmtTime(L.duration)}`;
+  }
+  async function ensureMixLoaded() {
+    const L = layout();
+    if (!L.segments.length) { toast("Generate the lines first."); return false; }
+    const before = SC.mixUrl;
+    const m = await buildMix();
+    if (audioEl.src !== SC.mixUrl || before !== SC.mixUrl) audioEl.src = SC.mixUrl;
+    if (!L.complete) toast("Some lines aren't generated yet - they're left out.");
+    return m;
+  }
+  function stopPlayback() { audioEl.pause(); cancelAnimationFrame(raf); }
+  function tick() {
+    const s = sc(); if (!s || !SC.mix) return;
+    const L = SC.mix.layout, t = audioEl.currentTime, dur = L.duration || 1;
+    $("#scPlayhead").style.left = (t / dur) * 100 + "%";
+    $("#scTime").textContent = `${fmtTime(t)} / ${fmtTime(dur)}`;
+    const seg = L.segments.find(x => t >= x.start && t < x.end), id = seg ? seg.line_id : null;
+    $$(".line").forEach(r => r.classList.toggle("playing", r.dataset.id === id));
+    $$(".tl-seg").forEach(x => x.classList.toggle("now", x.dataset.line === id));
+    if (!audioEl.paused) raf = requestAnimationFrame(tick);
+  }
+  audioEl.addEventListener("play", () => { $("#scPlay").replaceChildren(ic("pause")); tick(); });
+  audioEl.addEventListener("pause", () => { $("#scPlay").replaceChildren(ic("play")); cancelAnimationFrame(raf); tick(); });
+  audioEl.addEventListener("ended", () => $$(".line.playing").forEach(r => r.classList.remove("playing")));
+  async function playLine(l) {
+    if (!l.take) return;
+    stopPlayback();
+    const a = playBlob(await DB.get("blobs", blobKey(sc().id, l.id)));
+    const row = $(`.line[data-id="${l.id}"]`);
+    if (a && row) {
+      row.classList.add("playing");
+      const off = () => row.classList.remove("playing");
+      a.addEventListener("ended", off, { once: true }); a.addEventListener("pause", off, { once: true });
+    }
+  }
+
+  // ---------------------------------------------------------------- generate
+  async function generate(lineIds = [], newTake = false) {
+    await flushSave();
+    const s = sc(), sid = s.id;
+    if (SC.running) return toast("Already generating - wait for it to finish or cancel it.");
+    let todo = lineIds.length ? s.lines.filter(l => lineIds.includes(l.id)) : s.lines.filter(l => ["empty", "changed"].includes(statusOf(l)));
+    todo = todo.filter(l => !["blank", "pause"].includes(statusOf(l)));
+    if (!todo.length) return toast(lineIds.length ? "That line has nothing to say." : "Write some lines first.");
+    if (newTake) for (const l of todo) l.takeNo = (l.takeNo || 0) + 1;
+    // Group by model so the browser loads each model at most once (current one first).
+    const modelOf = l => pickModel(lineReq(l), parseScript(l.text).items);
+    const cur = Engine.state.model;
+    todo.sort((a, b) => (modelOf(a) === cur ? 0 : 1) - (modelOf(b) === cur ? 0 : 1) || (modelOf(a) < modelOf(b) ? -1 : modelOf(a) > modelOf(b) ? 1 : 0) || s.lines.indexOf(a) - s.lines.indexOf(b));
+    SC.running = true; renderStats();
+    const failed = [], warns = new Set();
+    const title = todo.length === 1 ? `Line ${s.lines.indexOf(todo[0]) + 1}` : `Script: ${s.title}`;
+    try {
+      await Jobs.run(title, async job => {
+        for (let k = 0; k < todo.length; k++) {
+          const l = todo[k], n = s.lines.indexOf(l) + 1;
+          if (n === 0) continue; // deleted meanwhile
+          SC.genId = l.id; if (sc() === s) refreshStatuses();
+          const sub = { check: () => job.check(), update: (f, m) => job.update((k + (f || 0)) / todo.length, `Line ${n}: ${m || ""}`) };
+          try {
+            const sig = lineSig(l);
+            const r = await renderSpeech(lineReq(l), sub);
+            r.warnings.forEach(w => warns.add(w));
+            await DB.put("blobs", blobKey(sid, l.id), Audio24.wav(r.samples));
+            l.take = { sig, duration: +(r.samples.length / Audio24.SR).toFixed(3), model: r.model };
+            await DB.put("scripts", sid, JSON.parse(JSON.stringify(s)));
+          } catch (e) {
+            if (/Cancelled/.test(e.message)) throw e;
+            failed.push(`Line ${n}: ${e.message}`);
+          }
+          if (sc() === s) { refreshStatuses(); renderTimeline(); renderStats(); }
+        }
+        job.update(1, "Done");
+      });
+    } catch (e) { /* shown on the job card */ }
+    SC.running = false; SC.genId = null;
+    if (sc() === s) { refreshStatuses(); renderTimeline(); renderStats(); }
+    if (warns.size) toast([...warns][0], "");
+    if (failed.length) toast(`${failed.length} line${failed.length === 1 ? "" : "s"} failed - ${failed[0]}`, "error");
+    else if (todo.length === 1 && todo[0].take && sc() === s) playLine(todo[0]);
+    else if (counts().need === 0 && sc() === s) toast("Scene ready - press play or export it");
+  }
+
+  // ---------------------------------------------------------------- exports
+  async function doExport(kind, btn) {
+    const s = sc();
+    if (counts().need) return toast("Generate all the lines first.");
+    btn.disabled = true;
+    try {
+      const m = await buildMix(), base = safeName(s.title), segs = m.layout.segments;
+      if (kind === "wav") download(m.wav, base + ".wav");
+      if (kind === "mp3") download(await toMp3(m.samples), base + ".mp3");
+      if (kind === "srt") download(new Blob([srt(segs)], { type: "text/plain" }), base + ".srt");
+      if (kind === "srt_names") download(new Blob([srt(segs, true)], { type: "text/plain" }), base + "_with_names.srt");
+      if (kind === "pack") {
+        const files = [{ name: `${base}_soundtrack.wav`, data: m.wav }, { name: `${base}.srt`, data: srt(segs) }, { name: `${base}_with_names.srt`, data: srt(segs, true) }];
+        const sr = Audio24.SR, csv = ["#,speaker,start,end,file,text"];
+        for (const seg of segs) {
+          const x = m.perLine.get(seg.line_id); if (!x) continue;
+          const f = `lines/${String(seg.index + 1).padStart(3, "0")}_${safeName(seg.speaker)}.wav`;
+          files.push({ name: f, data: Audio24.wav(x) });
+          csv.push([seg.index + 1, `"${seg.speaker.replace(/"/g, '""')}"`, seg.start.toFixed(3), seg.end.toFixed(3), f, `"${displayText(seg.text).replace(/"/g, '""')}"`].join(","));
+        }
+        for (const c of s.cast) {
+          const mine = segs.filter(x => x.speaker === c.name && m.perLine.get(x.line_id));
+          if (!mine.length) continue;
+          const tr = new Float32Array(m.samples.length);
+          for (const seg of mine) { const x = m.perLine.get(seg.line_id); const o = Math.round(seg.start * sr); tr.set(x.subarray(0, Math.max(0, tr.length - o)), o); }
+          files.push({ name: `tracks/${safeName(c.name)}.wav`, data: Audio24.wav(tr) });
+        }
+        files.push({ name: "cue_sheet.csv", data: csv.join("\r\n") + "\r\n" });
+        files.push({ name: "README.txt", data: `${s.title} - made with Parrot Studio\r\n\r\n${base}_soundtrack.wav  the whole scene, ready to drop under your video\r\n${base}.srt  subtitles (add _with_names for speaker names)\r\ntracks/  one file per character, same length as the soundtrack - line them up at 0:00 to mix each voice separately\r\nlines/  every line as its own clip; cue_sheet.csv lists where each one starts\r\n\r\nAudio is 24 kHz mono WAV. AI-generated voice.\r\n` });
+        download(await makeZip(files), base + "_video_pack.zip");
+      }
+    } catch (e) { toast(e.message, "error"); }
+    btn.disabled = false;
+  }
+
+  // ---------------------------------------------------------------- import
+  function tidyName(n) { n = n.trim().replace(/\s+/g, " "); return n === n.toUpperCase() && /[A-Z]/.test(n) ? n.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : n; }
+  function parseScreenplay(text) {
+    const out = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const s = raw.trim();
+      if (!s || s.startsWith("#") || s.startsWith("//") || /^(INT|EXT)[.\s]/.test(s)) continue;
+      const pm = s.match(/^\[([^\[\]]+)\]$/);
+      if (pm && pauseSeconds(pm[1].trim().toLowerCase()) !== null) {
+        const secs = pauseSeconds(pm[1].trim().toLowerCase());
+        if (out.length) out[out.length - 1].pause = Math.round(secs * 100) / 100;
+        continue;
+      }
+      const m = s.match(/^([^:[\]()]{1,32}?)\s*(?:\(([^)]{1,30})\))?\s*:\s*(.+)$/);
+      if (m && !/^https?$/i.test(m[1].trim())) {
+        const paren = (m[2] || "").toLowerCase().trim();
+        const emotion = EMO_TAGS[paren] || EMO_TAGS[paren.split(/\s+/)[0]] || "";
+        out.push({ id: uid(), speaker: tidyName(m[1]), text: m[3].trim(), emotion, pause: null });
+      } else if (out.length) out[out.length - 1].text += " " + s;
+      else out.push({ id: uid(), speaker: "Narrator", text: s, emotion: "", pause: null });
+    }
+    return out;
+  }
+  function importPreview() {
+    const lines = parseScreenplay($("#importText").value), names = new Set(lines.map(l => l.speaker.toLowerCase()));
+    $("#importPreview").textContent = lines.length ? `${lines.length} lines · ${names.size} character${names.size === 1 ? "" : "s"}` : "";
+  }
+  async function doImport(e) {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const lines = parseScreenplay($("#importText").value);
+    if (!lines.length) return toast("Nothing to import - write lines like  BOB: Hello!");
+    const s = sc(), replace = $("input[name=importMode]:checked").value === "replace";
+    const before = new Set(s.cast.map(c => c.name.toLowerCase()));
+    for (const l of lines) l.speaker = (castOf(l.speaker) || addCast(l.speaker)).name;
+    if (replace) for (const l of s.lines) DB.del("blobs", blobKey(s.id, l.id)).catch(() => {});
+    s.lines = replace ? lines : s.lines.filter(l => l.text.trim()).concat(lines);
+    if (replace) s.cast = s.cast.filter(c => s.lines.some(l => l.speaker === c.name));
+    const added = s.cast.filter(c => !before.has(c.name.toLowerCase()));
+    $("#importDialog").close();
+    renderAll();
+    await flushSave();
+    const unvoiced = s.cast.filter(c => !Voices.get(c.voice_id)).length;
+    toast(`Imported ${lines.length} lines` + (added.length ? ` · ${added.length} new character${added.length === 1 ? "" : "s"}` : "") + (unvoiced ? " - pick voices in the Cast panel" : ""));
+  }
+
+  // ---------------------------------------------------------------- init
+  async function init() {
+    if (SC.inited) return;
+    SC.inited = true;
+    $("#scModel").replaceChildren(el("option", { value: "auto" }, "Auto (Turbo for lines with sounds)"), el("option", { value: "expressive" }, "Expressive - emotion control"), el("option", { value: "turbo" }, "Turbo - fast, sound tags"));
+    bindSlider($("#scGap"), $("#scGapOut"), v => v.toFixed(2) + " s");
+    $("#scModel").addEventListener("change", () => { if (!sc()) return; sc().settings.model = $("#scModel").value; scheduleSave(); });
+    $("#scGap").addEventListener("change", () => { if (!sc()) return; sc().settings.gap = +$("#scGap").value; renderLines(); scheduleSave(); });
+    $("#scTitle").addEventListener("input", () => { if (sc()) { sc().title = $("#scTitle").value; scheduleSave(); } });
+    $("#newScriptBtn").addEventListener("click", () => create());
+    $("#newScriptBtn2").addEventListener("click", async () => { await create(false); $("#importText").value = ""; importPreview(); $("#importDialog").showModal(); });
+    $("#scriptPicker").addEventListener("change", e => open(e.target.value));
+    $("#scAddLine").addEventListener("click", () => insertAfter(sc().lines.length - 1));
+    $("#scAddCast").addEventListener("click", () => { const nm = (prompt("Character name") || "").trim(); if (!nm) return; if (castOf(nm)) return toast("Already in the cast."); addCast(nm); renderCast(); refreshSpeakerSelects(); scheduleSave(); });
+    $("#scGenerate").addEventListener("click", () => generate());
+    $("#scDelete").addEventListener("click", async () => {
+      if (!confirm(`Delete the script "${sc().title}" and its audio?`)) return;
+      stopPlayback();
+      const s = sc();
+      for (const l of s.lines) await DB.del("blobs", blobKey(s.id, l.id)).catch(() => {});
+      await DB.del("scripts", s.id);
+      SC.script = null;
+      await loadList();
+      if (SC.list.length) open(SC.list[0].id);
+    });
+    $("#scImport").addEventListener("click", () => { $("#importText").value = ""; importPreview(); $("#importDialog").showModal(); $("#importText").focus(); });
+    $("#importSample").addEventListener("click", () => { $("#importText").value = EXAMPLE; importPreview(); });
+    $("#importText").addEventListener("input", importPreview);
+    $("#importForm").addEventListener("submit", doImport);
+    $$("#scExports button[data-export]").forEach(b => b.addEventListener("click", () => doExport(b.dataset.export, b)));
+    $("#scPlay").addEventListener("click", async () => {
+      if (!audioEl.paused) return audioEl.pause();
+      try { if (!(await ensureMixLoaded())) return; } catch (e) { return toast(e.message, "error"); }
+      stopOthers(audioEl);
+      audioEl.play().catch(e => toast("Can't play: " + e.message, "error"));
+    });
+    $("#scTimeline").addEventListener("click", async e => {
+      if (!sc() || !layout().segments.length) return;
+      const r = $("#scTimeline").getBoundingClientRect();
+      const frac = (e.clientX - r.left) / r.width;
+      try { if (!(await ensureMixLoaded())) return; } catch (err) { return toast(err.message, "error"); }
+      const go = () => { audioEl.currentTime = frac * SC.mix.layout.duration; tick(); };
+      if (audioEl.readyState < 1) audioEl.addEventListener("loadedmetadata", go, { once: true }); else go();
+    });
+    $("#scToHistory").addEventListener("click", async e => {
+      const b = e.currentTarget; b.disabled = true;
+      try { const m = await buildMix(); await History.add({ kind: "script", title: sc().title, text: "", voiceName: `${sc().cast.length} voices`, model: "", duration: m.layout.duration }, m.wav); toast("Saved to History"); }
+      catch (err) { toast(err.message, "error"); }
+      b.disabled = false;
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+    await loadList();
+    const last = store.get("scriptId", null);
+    if (SC.list.length) await open(SC.list.some(x => x.id === last) ? last : SC.list[0].id);
+  }
+  return {
+    init,
+    show() { if (SC.inited && !sc() && SC.list.length) open(SC.list[0].id); renderPicker(); },
+    voicesChanged() { if (SC.inited && sc()) { renderCast(); renderTimeline(); refreshStatuses(); renderStats(); } },
+    async reset() { stopPlayback(); SC.script = null; SC.mix = null; await loadList(); },
+  };
+})();
+
+// ---------------------------------------------------------------- app shell
+const S = { histKind: "", history: [] };
+
+function showPage(name) {
+  if (!$("#page-" + name)) name = "speech";
+  $$(".nav button").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+  $$(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + name));
+  store.set("page", name);
+  if (name === "history") loadHistory();
+  if (name === "settings") renderSettings();
+  if (name === "voices") renderVoices();
+  if (name === "scripts") ScriptStudio.show();
+  window.scrollTo({ top: 0 });
+}
+
+function bindSlider(input, out, fmt) {
+  const upd = () => {
+    const min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty("--p", ((v - min) / (max - min)) * 100 + "%");
+    if (out) out.textContent = fmt ? fmt(v) : v;
+  };
+  input.addEventListener("input", upd);
+  upd();
+}
+function setSlider(input, v) { input.value = v; input.dispatchEvent(new Event("input")); }
+
+// ---------------------------------------------------------------- players
+let currentAudio = null;
+const lazyObserver = "IntersectionObserver" in window ? new IntersectionObserver(ents => {
+  for (const e of ents) if (e.isIntersecting) { lazyObserver.unobserve(e.target); e.target._load && e.target._load(); }
+}, { rootMargin: "200px" }) : null;
+
+function stopOthers(a) { if (currentAudio && currentAudio !== a) currentAudio.pause(); currentAudio = a; }
+function playBlob(blob) {
+  if (!blob) return;
+  const a = new Audio(URL.createObjectURL(blob));
+  stopOthers(a);
+  a.addEventListener("ended", () => URL.revokeObjectURL(a.src), { once: true });
+  a.play().catch(e => toast("Can't play: " + e.message, "error"));
+  return a;
+}
+
+// source: a WAV Blob or an async function returning one (lazy, for long lists).
+function createPlayer(source, { label = "", compact = false, download = true, name = "clip", extra = null, duration = 0, autoplay = false } = {}) {
+  const audio = new Audio();
+  audio.preload = "auto";
+  const playBtn = el("button", { class: "play-btn", title: "Play / pause" }, ic("play"));
+  const canvas = el("canvas");
+  const wrap = el("div", { class: "wave-wrap" }, canvas);
+  const time = el("span", { class: "p-time" }, "0:00");
+  const actions = el("div", { class: "p-actions" });
+  let blob = null, samples = null, peaks = null, dur = duration || 0, raf = 0, loading = null;
+  const getBlob = () => loading || (loading = (async () => {
+    blob = typeof source === "function" ? await source() : source;
+    if (!blob) throw new Error("This audio is missing.");
+    audio.src = URL.createObjectURL(blob);
+    try { samples = await Audio24.fromWav(blob); peaks = Audio24.peaks(samples); dur = samples.length / Audio24.SR; } catch { /* keep placeholder */ }
+    draw();
+    return blob;
+  })());
+  if (download) {
+    actions.append(
+      el("button", { class: "btn sm ghost", title: "Download WAV", onclick: async () => download_(await getBlob(), name + ".wav") }, ic("download"), "WAV"),
+      el("button", { class: "btn sm ghost", title: "Download MP3", onclick: async e => {
+        const b = e.currentTarget; b.disabled = true;
+        try { await getBlob(); download_(await toMp3(samples || await Audio24.fromWav(blob)), name + ".mp3"); } catch (err) { toast(err.message, "error"); }
+        b.disabled = false;
+      } }, ic("download"), "MP3"));
+  }
+  if (extra) actions.append(extra);
+  const root = el("div", { class: "player" + (compact ? " compact" : "") },
+    label ? el("div", { class: "p-label" }, el("span", {}, label)) : null,
+    playBtn, wrap, el("div", { class: "p-bottom" }, time, actions));
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
+    time.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(dur)}`;
+    if (!w) return;
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const c = canvas.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const css = getComputedStyle(document.documentElement);
+    const played = css.getPropertyValue("--accent").trim(), rest = css.getPropertyValue("--line").trim();
+    const bw = 2, gap = 1.5, bars = Math.floor(w / (bw + gap)), prog = dur ? audio.currentTime / dur : 0;
+    for (let i = 0; i < bars; i++) {
+      let v = 0.08;
+      if (peaks) {
+        const s = Math.floor((i / bars) * peaks.length), e = Math.max(s + 1, Math.floor(((i + 1) / bars) * peaks.length));
+        v = 0; for (let j = s; j < e; j++) v = Math.max(v, peaks[j]);
+        v = Math.max(0.04, v);
+      }
+      const bh = Math.max(2, v * (h - 4));
+      c.fillStyle = i / bars < prog ? played : rest;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(i * (bw + gap), (h - bh) / 2, bw, bh, 1); else c.rect(i * (bw + gap), (h - bh) / 2, bw, bh);
+      c.fill();
+    }
+  }
+  function loop() { draw(); if (!audio.paused) raf = requestAnimationFrame(loop); }
+  root._load = () => getBlob().catch(e => { time.textContent = e.message; });
+  playBtn.addEventListener("click", async () => {
+    if (audio.paused) {
+      try { await getBlob(); } catch (e) { return toast(e.message, "error"); }
+      stopOthers(audio);
+      audio.play().catch(e => toast("Can't play: " + e.message, "error"));
+    } else audio.pause();
+  });
+  audio.addEventListener("play", () => { playBtn.replaceChildren(ic("pause")); loop(); });
+  audio.addEventListener("pause", () => { playBtn.replaceChildren(ic("play")); cancelAnimationFrame(raf); draw(); });
+  audio.addEventListener("loadedmetadata", () => { if (!dur) dur = audio.duration; draw(); });
+  audio.addEventListener("ended", () => { audio.currentTime = 0; draw(); });
+  wrap.addEventListener("click", async e => {
+    const f = (e.clientX - wrap.getBoundingClientRect().left) / wrap.clientWidth;
+    await getBlob().catch(() => {});
+    const go = () => { audio.currentTime = f * (dur || audio.duration || 0); draw(); };
+    if (audio.readyState < 1) audio.addEventListener("loadedmetadata", go, { once: true }); else go();
+  });
+  new ResizeObserver(() => draw()).observe(wrap);
+  if (autoplay || !lazyObserver) root._load(); else lazyObserver.observe(root);
+  if (autoplay) setTimeout(() => playBtn.click(), 50);
+  return root;
+}
+const download_ = (blob, nm) => download(blob, nm);
+
+// ---------------------------------------------------------------- recorder + audio input
+class Recorder {
+  async start(onLevel) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("This browser can't record here - try Chrome or Edge, or upload a file instead.");
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.src = this.ctx.createMediaStreamSource(this.stream);
+    this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
+    this.mute = this.ctx.createGain(); this.mute.gain.value = 0;
+    this.chunks = [];
+    this.proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0);
+      this.chunks.push(new Float32Array(d));
+      let s = 0; for (let i = 0; i < d.length; i += 8) s += d[i] * d[i];
+      onLevel && onLevel(Math.sqrt(s / (d.length / 8)));
+    };
+    this.src.connect(this.proc); this.proc.connect(this.mute); this.mute.connect(this.ctx.destination);
+    this.t0 = performance.now();
+  }
+  elapsed() { return (performance.now() - this.t0) / 1000; }
+  async stop() {
+    try { this.src.disconnect(); this.proc.disconnect(); } catch { /* ignore */ }
+    this.stream.getTracks().forEach(t => t.stop());
+    const sr = this.ctx.sampleRate;
+    await this.ctx.close();
+    let n = 0; for (const c of this.chunks) n += c.length;
+    const x = new Float32Array(n); let o = 0;
+    for (const c of this.chunks) { x.set(c, o); o += c.length; }
+    return Audio24.resampleLinear(x, sr, Audio24.SR);
+  }
+}
+
+function createAudioInput(root, { multi = false, onChange = null, minSeconds = 0 } = {}) {
+  const fileInput = el("input", { type: "file", accept: "audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.mp4,.webm,.opus", hidden: true, multiple: multi });
+  const drop = el("div", { class: "drop", tabindex: "0" }, ic("upload"), el("b", {}, multi ? "Upload audio files" : "Upload audio"), el("small", {}, "Drop a file here or tap - WAV, MP3, M4A, MP4..."));
+  const recTime = el("div", { class: "rec-time" }, "0:00");
+  const meter = el("div", { class: "meter" }, el("div"));
+  const recIdle = [ic("mic"), el("b", {}, "Record with your mic"), el("small", {}, "Tap to start, tap again to stop")];
+  const rec = el("div", { class: "rec", tabindex: "0" }, ...recIdle);
+  const modes = el("div", { class: "ai-modes" }, drop, rec);
+  const list = el("div", { class: "ai-files" });
+  const total = el("div", { class: "ai-total" });
+  root.append(modes, list, total, fileInput);
+  const state = { items: [] };
+  let recorder = null, timer = 0;
+
+  function changed() {
+    const secs = state.items.reduce((a, b) => a + (b.duration || 0), 0);
+    if (minSeconds) {
+      total.textContent = state.items.length ? `Total ${secs.toFixed(1)} s` + (secs < minSeconds ? ` - need at least ${minSeconds} s` : secs < 10 ? " - OK (10-20 s is best)" : " - great") : "";
+      total.className = "ai-total " + (secs >= minSeconds ? "ok" : "bad");
+    }
+    modes.hidden = !multi && state.items.length > 0;
+    onChange && onChange(state.items);
+  }
+  function addItem(name, samples) {
+    const row = el("div", { class: "ai-file" });
+    const item = { name, samples, duration: samples.length / Audio24.SR, row };
+    const rm = el("button", { class: "icon-btn sm", title: "Remove", type: "button", onclick: () => { state.items = state.items.filter(x => x !== item); row.remove(); changed(); } }, ic("x"));
+    row.append(el("button", { class: "icon-btn sm", title: "Play", type: "button", onclick: () => playBlob(Audio24.wav(samples)) }, ic("play")), el("span", { class: "name" }, name), el("span", { class: "dur" }, fmtTime(item.duration)), rm);
+    list.append(row);
+    state.items.push(item);
+    changed();
+  }
+  async function handleFiles(files) {
+    for (const f of files) {
+      const row = el("div", { class: "ai-file loading" }, el("span", { class: "name" }, "Reading " + f.name + "..."));
+      list.append(row);
+      try {
+        if (f.size > 300e6) throw new Error(f.name + " is too big (over 300 MB).");
+        const x = await Audio24.decode(f);
+        row.remove();
+        addItem(f.name, x.length > 600 * Audio24.SR ? x.slice(0, 600 * Audio24.SR) : x);
+      } catch (e) { row.remove(); toast(e.message, "error"); }
+      if (!multi) break;
+    }
+  }
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener("change", () => { handleFiles(Array.from(fileInput.files)); fileInput.value = ""; });
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); handleFiles(Array.from(e.dataTransfer.files)); });
+
+  async function toggleRec() {
+    if (!recorder) {
+      recorder = new Recorder();
+      try { await recorder.start(lvl => { meter.firstChild.style.width = Math.min(100, lvl * 400) + "%"; }); }
+      catch (e) { recorder = null; toast("Microphone: " + (e.name === "NotAllowedError" ? "permission was blocked. Allow the mic in your browser's address bar." : e.message), "error"); return; }
+      rec.classList.add("recording");
+      rec.replaceChildren(recTime, meter, el("small", {}, "Recording... tap to stop"));
+      timer = setInterval(() => { const t = recorder.elapsed(); recTime.textContent = fmtTime(t); if (t > 300) toggleRec(); }, 200);
+    } else {
+      clearInterval(timer);
+      const r = recorder; recorder = null;
+      rec.classList.remove("recording");
+      rec.replaceChildren(...recIdle);
+      const x = await r.stop();
+      if (x.length < Audio24.SR * 0.5) { toast("That recording was too short."); return; }
+      addItem(`Recording ${new Date().toTimeString().slice(0, 8)}`, x);
+    }
+  }
+  rec.addEventListener("click", toggleRec);
+  rec.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleRec(); } });
+  return {
+    get items() { return state.items; },
+    get samples() { return state.items.map(i => i.samples); },
+    clear() { state.items = []; list.replaceChildren(); changed(); },
+  };
+}
+
+// ---------------------------------------------------------------- voice selects
+function initials(name) { return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?"; }
+function avatarColor(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg, hsl(${h} 62% 52%), hsl(${(h + 40) % 360} 70% 42%))`; }
+function fillVoiceSelects() {
+  for (const sel of $$(".voice-select")) {
+    const prev = sel.value || store.get("voice." + sel.id, "default");
+    sel.replaceChildren(el("option", { value: "default" }, "Default voice (built-in)"), ...Voices.list.map(v => el("option", { value: v.id }, v.name)));
+    sel.value = [...sel.options].some(o => o.value === prev) ? prev : "default";
+  }
+}
+async function voicesChanged() {
+  await Voices.load();
+  fillVoiceSelects();
+  if ($("#page-voices").classList.contains("active")) renderVoices();
+  ScriptStudio.voicesChanged();
+}
+
+// ---------------------------------------------------------------- model status (banner + sidebar)
+function renderEngineStatus(st) {
+  const box = $("#sideStatus"), title = $(".ss-title", box), sub = $(".ss-sub", box), bar = $(".bar", box);
+  box.className = "side-status";
+  const dl = Engine.progress();
+  bar.hidden = true;
+  if (st.phase === "loading") {
+    box.classList.add("busy");
+    title.textContent = dl.total && dl.frac < 0.999 ? `Downloading ${MODEL_INFO[st.model].label} model` : `Loading ${MODEL_INFO[st.model].label} model`;
+    sub.textContent = dl.total && dl.frac < 0.999 ? `${fmtBytes(dl.loaded)} of ${fmtBytes(dl.total)}` : st.message || "";
+    if (dl.total) { bar.hidden = false; bar.classList.remove("indeterminate"); bar.firstChild.style.width = Math.round(dl.frac * 100) + "%"; }
+  } else if (Jobs.active) {
+    box.classList.add("busy"); title.textContent = "Working..."; sub.textContent = "";
+  } else if (st.phase === "ready") {
+    box.classList.add("ready"); title.textContent = `${MODEL_INFO[st.model].label} model ready`; sub.textContent = st.device === "webgpu" ? "Running on your GPU" : "Running on the CPU";
+  } else if (st.phase === "error") {
+    title.textContent = "Model problem"; sub.textContent = "See Settings";
+  } else {
+    box.classList.add("ready"); title.textContent = "Ready"; sub.textContent = Engine.gpu ? (Engine.gpu.webgpu ? "GPU found - fast mode" : "No GPU access - CPU mode") : "";
+  }
+  renderBanner(st);
+}
+function renderBanner(st) {
+  const b = $("#modelBanner");
+  if (!b) return;
+  const anyDownloaded = store.get("downloaded.expressive", false) || store.get("downloaded.turbo", false);
+  const dl = Engine.progress();
+  let cls = "model-card", html = null, showBar = false;
+  if (location.protocol === "file:") {
+    cls += " err";
+    html = `<b>Open Parrot from a web link, not as a file.</b> Browsers don't let pages opened straight from your disk run the voice engine. Put <code>index.html</code> on GitHub Pages (free), or run any local web server, and open that address in Chrome or Edge.`;
+  } else if (st.phase === "loading") {
+    showBar = dl.total > 0 && dl.frac < 0.999;
+    html = showBar ? `<b>Downloading the ${MODEL_INFO[st.model].label} voice model</b> - first time only. After this it loads from your browser's storage and works offline.`
+      : `<b>Loading the ${MODEL_INFO[st.model].label} model...</b> ${escapeHtml(st.message || "")}`;
+  } else if (st.phase === "error") {
+    cls += " err";
+    const net = /download the voice model/.test(st.message || "");
+    html = `<b>The voice model couldn't start.</b> ${escapeHtml(st.message || "")}` + (net ? "" : `<br>Try closing other tabs, then generate again. If it keeps failing, set <i>Run the voice model on</i> to <b>CPU only</b> in Settings.`);
+  } else if (Engine.gpu && !Engine.gpu.webgpu && !store.get("hideCpuNote", false)) {
+    cls += " warn";
+    html = `<b>Running on the CPU.</b> This browser isn't giving Parrot access to your graphics card, so speech takes longer to make. Chrome or Edge on a computer is fastest.`;
+  } else if (!anyDownloaded) {
+    html = `<b>Everything runs in your browser - free, private, no account.</b> The first time you generate, Parrot downloads the voice model (${MODEL_INFO.expressive.size}; ${MODEL_INFO.turbo.size} for Turbo). After that it's saved and loads fast.`;
+  }
+  b.hidden = !html;
+  if (!html) return;
+  b.className = cls;
+  const text = el("div", { class: "mc-text", html });
+  const kids = [text];
+  if (showBar) kids.push(el("div", { class: "dl" }, el("div", { class: "bar" }, el("div", { style: `width:${Math.round(dl.frac * 100)}%` })),
+    el("div", { class: "dl-text" }, el("span", {}, `${fmtBytes(dl.loaded)} of ${fmtBytes(dl.total)}`), el("span", {}, Math.round(dl.frac * 100) + "%"))));
+  if (cls.includes("warn")) kids.push(el("button", { class: "btn sm ghost", onclick: () => { store.set("hideCpuNote", true); renderBanner(Engine.state); } }, "Got it"));
+  b.replaceChildren(...kids);
+}
+
+// ---------------------------------------------------------------- speech page
+const textBox = () => $("#script");
+function classifyTag(t) {
+  const tag = t.trim().toLowerCase().replace(/^\//, "").trim();
+  if (EMO_TAGS[tag]) return "emo";
+  if (SOUND_TAGS[tag]) return "snd";
+  if (pauseSeconds(tag) !== null) return "pause";
+  return "bad";
+}
+function renderHighlight() {
+  const t = textBox(), hl = $("#editorHl"), text = t.value;
+  let html = escapeHtml(text).replace(/\[([^\[\]]{1,40})\]/g, (m, inner) => `<mark class="${classifyTag(inner.replace(/&amp;/g, "&"))}">${m}</mark>`);
+  if (text.endsWith("\n")) html += " ";
+  hl.innerHTML = html;
+  hl.scrollTop = t.scrollTop;
+  $("#charCount").textContent = `${text.length} / 6000`;
+  $("#charCount").style.color = text.length > 6000 ? "var(--danger)" : "";
+}
+function insertAtCursor(txt) {
+  const t = textBox();
+  t.focus();
+  const s = t.selectionStart, e = t.selectionEnd, v = t.value;
+  const before = v.slice(0, s), pre = before && !/\s$/.test(before) ? " " : "";
+  const ins = pre + txt + " ";
+  t.value = before + ins + v.slice(e);
+  t.selectionStart = t.selectionEnd = s + ins.length;
+  renderHighlight();
+  store.set("text", t.value);
+}
+function speechReq() {
+  return {
+    text: textBox().value, voiceId: $("#ttsVoice").value || "default", model: $("#ttsModel").value, emotion: $("#ttsEmotion").value,
+    strength: +$("#ttsStrength").value, speed: +$("#ttsSpeed").value, pitch: +$("#ttsPitch").value,
+  };
+}
+function saveSpeechSettings() { const p = speechReq(); delete p.text; store.set("speech", p); }
+function updateModelHint() {
+  const m = $("#ttsModel").value;
+  $("#modelHint").textContent = m === "auto" ? "Uses Turbo when your text has sound tags, otherwise Expressive." : MODEL_INFO[m].hint + " · " + MODEL_INFO[m].size + " download";
+}
+function showSpeechResult(r, title) {
+  $("#speechOutput").hidden = false;
+  $("#speechPlayers").replaceChildren(createPlayer(r.blob, { name: safeName(title), autoplay: true }));
+  $("#speechOutMeta").textContent = [r.voiceName, MODEL_INFO[r.model].label, fmtTime(r.samples.length / Audio24.SR)].join(" · ");
+  $("#speechWarnings").replaceChildren(...r.warnings.map(w => el("div", { class: "warn" }, w)));
+  $("#speechOutput").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+async function runSpeech(req, title, kind = "tts") {
+  try {
+    const r = await Jobs.run(title, job => renderSpeech(req, job));
+    r.blob = Audio24.wav(r.samples);
+    showSpeechResult(r, title);
+    await History.add({ kind, title, text: req.text, voiceId: req.voiceId, voiceName: r.voiceName, model: MODEL_INFO[r.model].label, duration: r.samples.length / Audio24.SR }, r.blob);
+  } catch (e) { if (!/Cancelled/.test(e.message)) console.warn(e); }
+}
+function generateSpeech() {
+  const req = speechReq();
+  if (!req.text.trim()) { toast("Type something first."); textBox().focus(); return; }
+  if (req.text.length > 6000) return toast("That's over 6000 characters - split it up, or use Script Studio.", "error");
+  saveSpeechSettings();
+  const first = stripSounds(req.text.replace(/\[[^\]]*\]/g, " ")).replace(/\s+/g, " ").trim();
+  runSpeech(req, first.slice(0, 48) + (first.length > 48 ? "..." : "") || "Speech");
+}
+function initSpeech() {
+  $("#emotionChips").replaceChildren(...EMO_LIST.filter(e => e !== "neutral").map(e =>
+    el("button", { class: "chip emo", title: `Insert [${e}]`, onclick: () => insertAtCursor(`[${e}]`) }, `${EMO_EMOJI[e]} ${e}`)));
+  $("#soundChips").replaceChildren(...SOUND_LIST.map(s =>
+    el("button", { class: "chip snd", title: `Insert [${s}] (Turbo model)`, onclick: () => insertAtCursor(`[${s}]`) }, `${SND_EMOJI[s]} ${s}`)),
+    el("button", { class: "chip pause", title: "Insert a 1 second pause", onclick: () => insertAtCursor("[pause 1s]") }, "⏸ pause"));
+  $("#quickSounds").replaceChildren(...SOUND_LIST.map(s => el("button", { class: "btn", onclick: () => runSpeech({ text: `[${s}]`, voiceId: $("#ttsVoice").value, model: "turbo", emotion: "neutral", strength: 1, speed: 1, pitch: 0 }, cap(s)) }, `${SND_EMOJI[s]} ${cap(s)}`)));
+  $("#ttsModel").replaceChildren(el("option", { value: "auto" }, "Auto (recommended)"), el("option", { value: "expressive" }, "Expressive - emotion control"), el("option", { value: "turbo" }, "Turbo - fast, sound tags"));
+  $("#ttsEmotion").replaceChildren(...EMO_LIST.map(e => el("option", { value: e }, `${EMO_EMOJI[e]} ${cap(e)}`)));
+  bindSlider($("#ttsStrength"), $("#strengthOut"), v => v === 1 ? "Normal" : v === 0 ? "Off" : v < 1 ? `Subtle ${v.toFixed(2)}x` : `Strong ${v.toFixed(2)}x`);
+  bindSlider($("#ttsSpeed"), $("#speedOut"), v => v.toFixed(2) + "x");
+  bindSlider($("#ttsPitch"), $("#pitchOut"), v => (v > 0 ? "+" : "") + v + " st");
+  const saved = store.get("speech", null);
+  if (saved) {
+    for (const [id, k] of [["ttsModel", "model"], ["ttsEmotion", "emotion"]]) { const sel = $("#" + id); if ([...sel.options].some(o => o.value === saved[k])) sel.value = saved[k]; }
+    for (const [id, k] of [["ttsStrength", "strength"], ["ttsSpeed", "speed"], ["ttsPitch", "pitch"]]) if (saved[k] !== undefined) setSlider($("#" + id), saved[k]);
+  }
+  const t = textBox();
+  t.value = store.get("text", "");
+  renderHighlight();
+  t.addEventListener("input", () => { renderHighlight(); store.set("text", t.value); });
+  t.addEventListener("scroll", () => { $("#editorHl").scrollTop = t.scrollTop; });
+  new ResizeObserver(() => { $("#editorHl").style.height = t.offsetHeight + "px"; }).observe(t);
+  t.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); generateSpeech(); } });
+  $$("#page-speech .settings-panel select, #page-speech .settings-panel input").forEach(x => x.addEventListener("change", () => { saveSpeechSettings(); updateModelHint(); }));
+  $("#ttsVoice").addEventListener("change", () => store.set("voice.ttsVoice", $("#ttsVoice").value));
+  $("#clearScript").addEventListener("click", () => { t.value = ""; renderHighlight(); store.set("text", ""); t.focus(); });
+  $("#generateBtn").addEventListener("click", generateSpeech);
+  $("#ttsVoicePlay").addEventListener("click", async () => {
+    const v = $("#ttsVoice").value;
+    if (!v || v === "default") return toast("The built-in voice is Chatterbox's sample speaker - add your own on the Voices page.");
+    playBlob(await Voices.sampleBlob(v));
+  });
+  updateModelHint();
+}
+
+// ---------------------------------------------------------------- voices page
+function renderVoices() {
+  const grid = $("#voiceGrid");
+  $("#voicesEmpty").hidden = Voices.list.length > 0;
+  grid.replaceChildren(...Voices.list.map(v => {
+    const emoTags = Object.keys(v.samples).filter(k => k !== "main").map(k =>
+      el("span", { class: "emo-tag" },
+        el("span", { style: "cursor:pointer", title: "Play", onclick: async () => playBlob(await Voices.sampleBlob(v.id, k)) }, `${EMO_EMOJI[k] || ""} ${k}`),
+        el("button", { title: "Remove", onclick: async () => { if (!confirm(`Remove the ${k} sample?`)) return; await Voices.removeEmotion(v.id, k); voicesChanged(); } }, ic("x"))));
+    return el("div", { class: "card voice-card" },
+      el("div", { class: "vc-top" },
+        el("div", { class: "avatar", style: `background:${avatarColor(v.id)}` }, initials(v.name)),
+        el("div", { style: "min-width:0" }, el("div", { class: "vc-name", title: v.name }, v.name),
+          el("div", { class: "vc-meta" }, `${v.duration}s sample · added ${fmtDate(v.created)}`))),
+      v.desc ? el("div", { class: "vc-desc" }, v.desc) : null,
+      createPlayer(() => Voices.sampleBlob(v.id), { compact: true, download: false, duration: v.duration }),
+      el("div", { class: "emo-tags" }, ...emoTags, el("button", { class: "chip emo", onclick: () => openEmoDialog(v) }, "+ emotion sample")),
+      el("div", { class: "vc-actions" },
+        el("button", { class: "btn sm", onclick: () => { $("#ttsVoice").value = v.id; store.set("voice.ttsVoice", v.id); showPage("speech"); textBox().focus(); } }, ic("type"), "Speak"),
+        el("button", { class: "btn sm ghost", title: "Download the cleaned-up sample", onclick: async () => download(await Voices.sampleBlob(v.id), safeName(v.name) + "_sample.wav") }, ic("download")),
+        el("span", { class: "spacer" }),
+        el("button", { class: "icon-btn sm", title: "Rename", onclick: async () => {
+          const name = prompt("Voice name", v.name); if (name === null || !name.trim()) return;
+          const desc = prompt("Description (optional)", v.desc || "");
+          await Voices.update(v.id, { name: name.trim().slice(0, 60), desc: desc === null ? v.desc : desc.slice(0, 300) });
+          voicesChanged();
+        } }, ic("edit")),
+        el("button", { class: "icon-btn sm", title: "Delete", onclick: async () => {
+          if (!confirm(`Delete the voice "${v.name}"? This can't be undone.`)) return;
+          await Voices.remove(v.id); voicesChanged(); toast("Voice deleted");
+        } }, ic("trash"))));
+  }));
+}
+let voiceInput = null, emoInput = null, emoVoice = null;
+function initVoiceDialogs() {
+  const dlg = $("#voiceDialog");
+  voiceInput = createAudioInput($("#voiceInput"), { multi: true, minSeconds: 5 });
+  const open = () => { $("#voiceForm").reset(); voiceInput.clear(); dlg.showModal(); $("#vName").focus(); };
+  $("#addVoiceBtn").addEventListener("click", open);
+  $("#addVoiceBtn2").addEventListener("click", open);
+  $("#voiceForm").addEventListener("submit", async e => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const name = $("#vName").value.trim();
+    if (!name) return toast("Give the voice a name.");
+    if (!voiceInput.items.length) return toast("Add a recording of the voice.");
+    if (!$("#vConsent").checked) return toast("Please confirm you have permission to clone this voice.");
+    const btn = $("#vCreate"); btn.disabled = true;
+    try {
+      const v = await Voices.create(name, voiceInput.samples, $("#vDesc").value.trim());
+      dlg.close();
+      await voicesChanged();
+      toast(`"${v.name}" is ready`);
+    } catch (err) { toast(err.message, "error"); }
+    btn.disabled = false;
+  });
+  const edlg = $("#emoDialog");
+  emoInput = createAudioInput($("#emoInput"));
+  $("#emoWhich").replaceChildren(...EMO_LIST.filter(e => e !== "neutral").map(e => el("option", { value: e }, `${EMO_EMOJI[e]} ${cap(e)}`)));
+  edlg.querySelector("form").addEventListener("submit", async e => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    if (!emoInput.items.length) return toast("Add a clip for this emotion.");
+    try { await Voices.addEmotion(emoVoice.id, $("#emoWhich").value, emoInput.samples); edlg.close(); await voicesChanged(); toast("Emotion sample saved"); }
+    catch (err) { toast(err.message, "error"); }
+  });
+}
+function openEmoDialog(v) { emoVoice = v; emoInput.clear(); $("#emoDialog").showModal(); }
+
+// ---------------------------------------------------------------- history
+const History = {
+  async add(meta, blob) {
+    const id = uid();
+    const item = { id, created: Date.now(), ...meta, blobKey: "hist:" + id };
+    try {
+      await DB.put("blobs", item.blobKey, blob);
+      await DB.put("history", id, item);
+      S.history.unshift(item);
+      if ($("#page-history").classList.contains("active")) renderHistory();
+    } catch (e) { toast("Couldn't save to History (storage full?): " + e.message, "error"); }
+  },
+  async remove(item) { await DB.del("blobs", item.blobKey); await DB.del("history", item.id); S.history = S.history.filter(x => x.id !== item.id); },
+};
+async function loadHistory() {
+  try { S.history = (await DB.all("history")).sort((a, b) => b.created - a.created); } catch (e) { toast(e.message, "error"); }
+  renderHistory();
+}
+function renderHistory(limit = 30) {
+  const items = S.history.filter(h => !S.histKind || h.kind === S.histKind);
+  $("#historyEmpty").hidden = items.length > 0;
+  const rows = items.slice(0, limit).map(h => {
+    const reuse = h.kind === "tts" && h.text ? el("button", { class: "icon-btn sm", title: "Use this text again", onclick: () => {
+      textBox().value = h.text; renderHighlight(); store.set("text", h.text);
+      if ([...$("#ttsVoice").options].some(o => o.value === h.voiceId)) $("#ttsVoice").value = h.voiceId;
+      showPage("speech");
+    } }, ic("reuse")) : null;
+    return el("div", { class: "card h-item" },
+      el("div", { style: "min-width:0" }, el("div", { class: "h-title", title: h.title }, h.title),
+        el("div", { class: "h-meta" }, el("span", { class: "kind " + h.kind }, h.kind === "script" ? "Script" : "Speech"), [h.voiceName, h.model, fmtDate(h.created)].filter(Boolean).join(" · "))),
+      el("div", { class: "h-actions" }, reuse,
+        el("button", { class: "icon-btn sm", title: "Delete", onclick: async () => { if (!confirm("Delete this clip?")) return; await History.remove(h); renderHistory(limit); } }, ic("trash"))),
+      h.text && h.kind === "tts" ? el("div", { class: "h-text" }, h.text) : null,
+      el("div", { class: "h-players" }, createPlayer(() => DB.get("blobs", h.blobKey), { compact: true, name: safeName(h.title), duration: h.duration })));
+  });
+  if (items.length > limit) rows.push(el("button", { class: "btn block", onclick: () => renderHistory(limit + 30) }, `Show more (${items.length - limit})`));
+  $("#historyList").replaceChildren(...rows);
+}
+
+// ---------------------------------------------------------------- settings
+async function renderSettings() {
+  const g = await Engine.info().catch(() => ({}));
+  const st = Engine.state;
+  $("#hwInfo").replaceChildren(
+    el("dt", {}, "Graphics (WebGPU)"), el("dd", {}, g.webgpu ? (g.adapter || "Available") : "Not available in this browser"),
+    el("dt", {}, "Fast half-precision"), el("dd", {}, g.webgpu ? (g.fp16 ? "Yes" : "No (uses a slightly bigger model)") : "-"),
+    el("dt", {}, "Model in memory"), el("dd", {}, st.phase === "ready" ? `${MODEL_INFO[st.model].label} on ${st.device === "webgpu" ? "GPU" : "CPU"}` : "None"),
+    el("dt", {}, "Browser threads"), el("dd", {}, String(navigator.hardwareConcurrency || "?")));
+  $("#setDevice").value = store.get("device", "auto");
+  $("#modelList").replaceChildren(...Object.entries(MODEL_INFO).map(([k, m]) => {
+    const have = store.get("downloaded." + k, false);
+    return el("div", { class: "engine" },
+      el("span", { class: "name" }, `${m.label} `, el("small", { class: "muted" }, `${m.hint} · ${m.size}`)),
+      el("span", { class: "pill " + (st.phase === "ready" && st.model === k ? "on" : have ? "" : "off") }, st.phase === "ready" && st.model === k ? "loaded" : have ? "downloaded" : "not downloaded"),
+      have ? null : el("button", { class: "btn sm", onclick: () => Jobs.run(`Download ${m.label} model`, async job => { job.update(0.01, "Downloading..."); await Engine.ensure(k); }).then(() => { toast(`${m.label} model is ready`); renderSettings(); }).catch(e => toast(e.message, "error")) }, ic("download"), "Get"));
+  }));
+  try {
+    const est = await navigator.storage.estimate();
+    const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    $("#storageInfo").replaceChildren(
+      el("dt", {}, "Used by Parrot"), el("dd", {}, fmtBytes(est.usage || 0)),
+      el("dt", {}, "Space allowed"), el("dd", {}, fmtBytes(est.quota || 0)),
+      el("dt", {}, "Protected from cleanup"), el("dd", {}, persisted ? "Yes" : "No"));
+    $("#persistBtn").hidden = persisted;
+  } catch { $("#storageInfo").replaceChildren(el("dt", {}, "Storage"), el("dd", {}, "Unknown")); }
+}
+function initSettings() {
+  $("#setDevice").addEventListener("change", async () => {
+    store.set("device", $("#setDevice").value);
+    await Engine.call("unload").catch(() => {});
+    Object.assign(Engine.state, { phase: "idle", model: null }); Engine.emit();
+    toast("Saved - takes effect on the next generation");
+    renderSettings();
+  });
+  $("#freeMem").addEventListener("click", async () => {
+    await Engine.call("unload").catch(() => {});
+    Object.assign(Engine.state, { phase: "idle", model: null }); Engine.emit();
+    toast("Model unloaded - memory freed"); renderSettings();
+  });
+  $("#persistBtn").addEventListener("click", async () => {
+    const ok = navigator.storage.persist ? await navigator.storage.persist() : false;
+    toast(ok ? "Done - your browser won't clear Parrot's files to save space" : "Your browser said no - it usually allows this after you've used the site a few times, or once it's bookmarked/installed.");
+    renderSettings();
+  });
+  $("#clearModels").addEventListener("click", async () => {
+    if (!confirm("Delete the downloaded voice models? They'll download again next time you generate. Your voices and history are kept.")) return;
+    await Engine.call("unload").catch(() => {});
+    Object.assign(Engine.state, { phase: "idle", model: null }); Engine.emit();
+    for (const k of await caches.keys()) if (/transformers|onnx/i.test(k)) await caches.delete(k);
+    await DB.clear("speakers").catch(() => {});
+    store.set("downloaded.expressive", false); store.set("downloaded.turbo", false);
+    toast("Models deleted"); renderSettings(); renderBanner(Engine.state);
+  });
+  $("#clearAll").addEventListener("click", async () => {
+    if (!confirm("Delete ALL your voices, scripts and history from this browser? This can't be undone.")) return;
+    for (const s of ["voices", "blobs", "speakers", "history", "scripts"]) await DB.clear(s).catch(() => {});
+    S.history = []; await voicesChanged(); await ScriptStudio.reset();
+    toast("Everything deleted"); renderSettings();
+  });
+  $$("#histTabs button").forEach(b => b.addEventListener("click", () => {
+    $$("#histTabs button").forEach(x => x.classList.toggle("active", x === b));
+    S.histKind = b.dataset.kind; renderHistory();
+  }));
+  $("#clearHistory").addEventListener("click", async () => {
+    if (!S.history.length || !confirm("Delete everything in History?")) return;
+    for (const h of S.history) await DB.del("blobs", h.blobKey).catch(() => {});
+    await DB.clear("history"); S.history = []; renderHistory();
+  });
+}
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  hydrateIcons();
+  $$(".nav button").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
+  if (MOCK) document.title += " (test mode)";
+  try { await DB.open(); } catch (e) { toast(e.message, "error"); }
+  initSpeech();
+  initVoiceDialogs();
+  initSettings();
+  await Voices.load().catch(e => toast(e.message, "error"));
+  fillVoiceSelects();
+  await ScriptStudio.init();
+  hydrateIcons();
+  Engine.on(renderEngineStatus);
+  Engine.info().then(() => renderEngineStatus(Engine.state)).catch(() => {});
+  showPage(store.get("page", "speech"));
+  if (navigator.storage && navigator.storage.persist && (store.get("downloaded.expressive") || store.get("downloaded.turbo"))) navigator.storage.persist().catch(() => {});
+}
+window.addEventListener("error", e => console.error(e.error || e.message));
+boot();
+
+</script>
+</body>
+</html>
