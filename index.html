@@ -688,16 +688,17 @@ const PLANS = {
       { id: "spacekaren/chatterbox-turbo-webgpu", device: "webgpu", dtype: q("q4f16"), needsF16: true },
       { id: "ttslab/chatterbox-turbo-webgpu", device: "webgpu", dtype: q("q4f16"), needsF16: true },
     ],
-    // The CPU (WASM) runtime has no kernel for the 4-bit embedding lookups
-    // (GatherBlockQuantized) in the q4 files, so use the 8-bit set there.
-    wasm: [{ id: "ResembleAI/chatterbox-turbo-ONNX", device: "wasm", dtype: q("q8") }],
-    defaultVoice: "ResembleAI/chatterbox-turbo-ONNX",
+    // CPU mode runs on the plain WASM runtime (see setCpuMode), which has the
+    // 4-bit embedding lookup (GatherBlockQuantized) these files need.
+    wasm: [{ id: "ResembleAI/chatterbox-turbo-ONNX", device: "wasm", dtype: q("q4") }],
+    defaultVoice: "onnx-community/chatterbox-ONNX", // the Turbo repos ship no sample voice
   },
 };
 function q(d) {
   return { embed_tokens: d, speech_encoder: d, language_model: d, conditional_decoder: d };
 }
 
+let mode = null; // "gpu" | "cpu" - fixed for the life of this worker
 let current = null; // {key, model, processor, plan}
 let loading = null; // Promise
 const speakers = new Map(); // `${modelKey}|${voiceKey}` -> {name: Tensor}
@@ -725,6 +726,21 @@ async function detectGpu() {
   return gpuInfo;
 }
 
+// The graphics-enabled WASM build that Transformers.js loads by default lacks some
+// CPU kernels (e.g. GatherBlockQuantized), so CPU-only workers use the plain build.
+// Must run before the first model is created; the runtime can't be swapped later.
+function init(cpu) {
+  if (mode) return mode === (cpu ? "cpu" : "gpu");
+  mode = cpu ? "cpu" : "gpu";
+  const onnx = env.backends && env.backends.onnx;
+  const ver = onnx && onnx.versions && onnx.versions.web;
+  if (cpu && onnx && onnx.wasm && ver) {
+    const base = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ver}/dist/ort-wasm-simd-threaded`;
+    onnx.wasm.wasmPaths = { mjs: base + ".mjs", wasm: base + ".wasm" };
+  }
+  return true;
+}
+
 async function withArchitecture(id) {
   // The ONNX repos declare model_type "chatterbox" but no architectures, which
   // makes Transformers.js guess the wrong file layout. Name it explicitly.
@@ -749,11 +765,11 @@ async function load(key, devicePref, reqId) {
       try { await old.model.dispose(); } catch (e) { /* ignore */ }
     }
     const gpu = await detectGpu();
-    const useGpu = devicePref !== "wasm" && gpu.webgpu;
+    if (!mode) init(devicePref === "wasm" || !gpu.webgpu);
     const spec = PLANS[key];
     if (!spec) throw new Error("Unknown model " + key);
-    let plans = useGpu ? [...spec.webgpu, ...spec.wasm] : spec.wasm;
-    if (useGpu && !gpu.fp16) plans = plans.filter(p => !p.needsF16);
+    let plans = mode === "gpu" ? spec.webgpu.filter(p => gpu.fp16 || !p.needsF16) : spec.wasm;
+    if (!plans.length) throw new Error("NEEDS_CPU: no graphics-card version of this model works here");
     const failures = [];
     for (const plan of plans) {
       try {
@@ -799,7 +815,7 @@ function describePlan(p) {
   return `${p.id} (${p.device}, ${p.dtype.language_model})`;
 }
 function describe() {
-  return { key: current.key, device: current.plan.device, modelId: current.plan.id, dtype: current.plan.dtype.language_model, gpu: gpuInfo };
+  return { key: current.key, device: current.plan.device, modelId: current.plan.id, dtype: current.plan.dtype.language_model, gpu: gpuInfo, mode };
 }
 
 function toWire(t) {
@@ -868,7 +884,8 @@ self.onmessage = async (e) => {
   const { id, op } = m;
   try {
     let data;
-    if (op === "info") data = { gpu: await detectGpu(), loaded: current ? describe() : null };
+    if (op === "info") data = { gpu: await detectGpu(), loaded: current ? describe() : null, mode };
+    else if (op === "init") data = init(!!m.cpu);
     else if (op === "load") data = await load(m.model, m.device, id);
     else if (op === "embed") data = await embed(m.model, m.voiceKey, m.samples);
     else if (op === "setSpeaker") data = setSpeaker(m.model, m.voiceKey, m.tensors);
@@ -1508,7 +1525,7 @@ function wrap42(s) {
 const MOCK = /[?&]mock\b/.test(location.search);
 const MODEL_INFO = {
   expressive: { label: "Expressive", size: "about 1.5 GB", hint: "Clones voices with emotion control" },
-  turbo: { label: "Turbo", size: "about 0.6 GB (1.1 GB in CPU mode)", hint: "Faster, and does sounds like [laugh] [sigh]" },
+  turbo: { label: "Turbo", size: "about 0.6 GB (0.7 GB in CPU mode)", hint: "Faster, and does sounds like [laugh] [sigh]" },
 };
 
 const Engine = {
@@ -1521,6 +1538,16 @@ const Engine = {
 
   emit() { for (const f of this.listeners) { try { f(this.state); } catch (e) { console.error(e); } } },
   on(f) { this.listeners.add(f); f(this.state); return () => this.listeners.delete(f); },
+
+  mode: null, // "gpu" | "cpu" once the current worker is committed to a runtime
+
+  stop(reason) {
+    if (!this.worker) return;
+    this.worker.terminate();
+    this.worker = null; this.mode = null;
+    for (const p of this.pending.values()) p.reject(new Error(reason || "Voice engine restarted"));
+    this.pending.clear();
+  },
 
   start() {
     if (this.worker) return;
@@ -1535,7 +1562,7 @@ const Engine = {
         : (e && e.message) || "The voice engine stopped unexpectedly - usually the device ran out of memory. Close other tabs and try again.";
       for (const p of this.pending.values()) p.reject(new Error(msg));
       this.pending.clear();
-      this.worker = null;
+      this.worker = null; this.mode = null;
       Object.assign(this.state, { phase: "error", model: null, message: msg });
       this.emit();
     };
@@ -1581,12 +1608,32 @@ const Engine = {
     return this.gpu;
   },
 
+  // The graphics-card runtime and the CPU runtime can't share a worker, so pick one
+  // per model and restart the worker when it has to change.
+  async useMode(want) {
+    if (this.worker && this.mode && this.mode !== want) this.stop();
+    if (this.mode !== want) { await this.call("init", { cpu: want === "cpu" }); this.mode = want; }
+  },
+
   async ensure(model) {
     if (this.state.phase === "ready" && this.state.model === model) return;
     Object.assign(this.state, { phase: "loading", model, files: {}, message: `Getting the ${MODEL_INFO[model].label} model ready...` });
     this.emit();
+    const gpu = await this.info().catch(() => ({}));
+    const cpuOnly = store.get("device", "auto") === "wasm" || !gpu.webgpu || (model === "turbo" && !gpu.fp16);
+    const load = async want => {
+      await this.useMode(want);
+      return this.call("load", { model, device: want === "cpu" ? "wasm" : "auto" });
+    };
     try {
-      const r = await this.call("load", { model, device: store.get("device", "auto") });
+      let r;
+      try { r = await load(cpuOnly ? "cpu" : "gpu"); }
+      catch (e) {
+        if (cpuOnly || /Cancelled|download the voice model/.test(e.message)) throw e;
+        Object.assign(this.state, { files: {}, message: "Your graphics card couldn't run it - switching to CPU mode..." });
+        this.emit();
+        r = await load("cpu");
+      }
       Object.assign(this.state, { phase: "ready", model, device: r.device, modelId: r.modelId, dtype: r.dtype, message: "" });
       this.gpu = r.gpu || this.gpu;
       store.set("downloaded." + model, true);
@@ -1741,9 +1788,11 @@ const Voices = {
 
 // ---------------------------------------------------------------- rendering speech
 // req: {text, voiceId, model: auto|expressive|turbo, emotion, strength, speed, pitch}
+// True when there's no usable graphics card, so the smaller, faster Turbo is the better default.
+function cpuLikely() { return store.get("device", "auto") === "wasm" || !!(Engine.gpu && !Engine.gpu.webgpu); }
 function pickModel(req, items) {
   if (req.model === "turbo" || req.model === "expressive") return req.model;
-  return hasSoundTags(items) ? "turbo" : "expressive";
+  return hasSoundTags(items) || cpuLikely() ? "turbo" : "expressive";
 }
 
 async function renderSpeech(req, job) {
@@ -2774,7 +2823,7 @@ function speechReq() {
 function saveSpeechSettings() { const p = speechReq(); delete p.text; store.set("speech", p); }
 function updateModelHint() {
   const m = $("#ttsModel").value;
-  $("#modelHint").textContent = m === "auto" ? "Uses Turbo when your text has sound tags, otherwise Expressive." : MODEL_INFO[m].hint + " · " + MODEL_INFO[m].size + " download";
+  $("#modelHint").textContent = m === "auto" ? (cpuLikely() ? "Uses Turbo - it's smaller and faster without a graphics card." : "Uses Turbo when your text has sound tags, otherwise Expressive.") : MODEL_INFO[m].hint + " · " + MODEL_INFO[m].size + " download";
 }
 function showSpeechResult(r, title) {
   $("#speechOutput").hidden = false;
@@ -3028,7 +3077,7 @@ async function boot() {
   await ScriptStudio.init();
   hydrateIcons();
   Engine.on(renderEngineStatus);
-  Engine.info().then(() => renderEngineStatus(Engine.state)).catch(() => {});
+  Engine.info().then(() => { renderEngineStatus(Engine.state); updateModelHint(); }).catch(() => {});
   showPage(store.get("page", "speech"));
   if (navigator.storage && navigator.storage.persist && (store.get("downloaded.expressive") || store.get("downloaded.turbo"))) navigator.storage.persist().catch(() => {});
 }
